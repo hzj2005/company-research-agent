@@ -38,7 +38,7 @@ uv run pytest -q tests/test_s8_resume_evidence.py      # 护栏：命令、commi
 | `F09` | 参考文献条目 | `18` | `evals/live_run.json` → `report_checks.reference_lines` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["report_checks"]["reference_lines"], ensure_ascii=False))'` |
 | `F10` | 正文行内引用标记 | `32` | `evals/live_run.json` → `report_checks.inline_citation_markers` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["report_checks"]["inline_citation_markers"], ensure_ascii=False))'` |
 | `F11` | 单次墙钟耗时(ms) | `26262.3` | `evals/live_run.json` → `timing.elapsed_ms` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["timing"]["elapsed_ms"], ensure_ascii=False))'` |
-| `F12` | dry-run 预算 query 数 | `12` | `evals/live_dryrun.json` → `budget.query_count` | `2bf6590` | `uv run python -c 'import json; d=json.load(open("evals/live_dryrun.json", encoding="utf-8")); print(json.dumps(d["budget"]["query_count"], ensure_ascii=False))'` |
+| `F12` | dry-run 预算 query 数 | `12` | `evals/live_dryrun.json` → `budget.query_count` | `59ba7a0` | `uv run python -c 'import json; d=json.load(open("evals/live_dryrun.json", encoding="utf-8")); print(json.dumps(d["budget"]["query_count"], ensure_ascii=False))'` |
 | `F26` | 报告栏目数 | `4` | `evals/live_run.json` → `len(config.sections)` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(len(d["config"]["sections"]), ensure_ascii=False))'` |
 
 ### 2.2 B 组｜评测工程与数据可信度
@@ -54,16 +54,16 @@ uv run pytest -q tests/test_s8_resume_evidence.py      # 护栏：命令、commi
 | `F19` | 语义 judge 请求次数 | `1` | `evals/live_score.json` → `usage.successful_requests` | `b24f85c` | `uv run python -c 'import json; d=json.load(open("evals/live_score.json", encoding="utf-8")); print(json.dumps(d["usage"]["successful_requests"], ensure_ascii=False))'` |
 | `F20` | 语义 judge token 用量 | `3435` | `evals/live_score.json` → `usage.total_tokens` | `b24f85c` | `uv run python -c 'import json; d=json.load(open("evals/live_score.json", encoding="utf-8")); print(json.dumps(d["usage"]["total_tokens"], ensure_ascii=False))'` |
 | `F21` | 审计重算差异条数 | `0` | `evals/live_score_audit.json` → `len(recheck.delta_vs_original)` | `5b2ae0d` | `uv run python -c 'import json; d=json.load(open("evals/live_score_audit.json", encoding="utf-8")); print(json.dumps(len(d["recheck"]["delta_vs_original"]), ensure_ascii=False))'` |
-| `F22` | fixture 评测组总数 | `6` | `evals/scorecard.json` → `len(summary.groups_run)` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(len(d["summary"]["groups_run"]), ensure_ascii=False))'` |
-| `F27` | 评测指标项数 | `8` | `evals/scorecard.json` → `len(runs.baseline.metrics)` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(len(d["runs"]["baseline"]["metrics"]), ensure_ascii=False))'` |
-| `F28` | fixture 用例数 | `3` | `evals/scorecard.json` → `runs.baseline.counts.cases` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["runs"]["baseline"]["counts"]["cases"], ensure_ascii=False))'` |
-| `F29` | fixture 标准答案条数 | `23` | `evals/scorecard.json` → `runs.baseline.counts.expected_claims` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["runs"]["baseline"]["counts"]["expected_claims"], ensure_ascii=False))'` |
+| `F22` | fixture 评测组总数 | `6` | `evals/scorecard.json` → `len(summary.groups_run)` | `426f183` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(len(d["summary"]["groups_run"]), ensure_ascii=False))'` |
+| `F27` | 评测指标项数 | `8` | `evals/scorecard.json` → `len(runs.baseline.metrics)` | `426f183` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(len(d["runs"]["baseline"]["metrics"]), ensure_ascii=False))'` |
+| `F28` | fixture 用例数 | `3` | `evals/scorecard.json` → `runs.baseline.counts.cases` | `426f183` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["runs"]["baseline"]["counts"]["cases"], ensure_ascii=False))'` |
+| `F29` | fixture 标准答案条数 | `31` | `evals/scorecard.json` → `runs.baseline.counts.expected_claims` | `426f183` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["runs"]["baseline"]["counts"]["expected_claims"], ensure_ascii=False))'` |
 
 ### 2.3 C 组｜额度纪律
 
 | 编号 | 数字 | 值 | 出处（文件 → 字段） | commit | 复现命令 |
 |---|---|---:|---|---|---|
-| `F23` | fixture 回归外部 Tavily 调用 | `0` | `evals/scorecard.json` → `external_calls.tavily` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["external_calls"]["tavily"], ensure_ascii=False))'` |
+| `F23` | fixture 回归外部 Tavily 调用 | `0` | `evals/scorecard.json` → `external_calls.tavily` | `426f183` | `uv run python -c 'import json; d=json.load(open("evals/scorecard.json", encoding="utf-8")); print(json.dumps(d["external_calls"]["tavily"], ensure_ascii=False))'` |
 | `F24` | 语义 judge 的 Tavily 调用 | `0` | `evals/live_score.json` → `isolation.tavily_client_search_calls` | `b24f85c` | `uv run python -c 'import json; d=json.load(open("evals/live_score.json", encoding="utf-8")); print(json.dumps(d["isolation"]["tavily_client_search_calls"], ensure_ascii=False))'` |
 | `F25` | 最小真实探针 credits | `2` | `evals/live_probe.json` → `credits.estimated_credits_used` | `55f24cb` | `uv run python -c 'import json; d=json.load(open("evals/live_probe.json", encoding="utf-8")); print(json.dumps(d["credits"]["estimated_credits_used"], ensure_ascii=False))'` |
 | `F31` | 单次 advanced 检索计费 | `2` | `evals/live_run.json` → `credits.credits_per_search` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["credits"]["credits_per_search"], ensure_ascii=False))'` |
@@ -141,7 +141,7 @@ uv run pytest -q tests/test_s8_resume_evidence.py      # 护栏：命令、commi
   - 边界：fixture 合成语料；指标定义见 `evals/metrics.py`，不代表真机效果
 - `F28` fixture 回归覆盖 3 个用例场景
   - 边界：合成语料，只测流程契约；真实样本见 F13 / F14
-- `F29` fixture 集含 23 条标准 claim
+- `F29` fixture 集含 31 条标准 claim
   - 边界：合成语料；人工核验的真实 golden 见 F13
 
 **额度纪律**
@@ -182,10 +182,10 @@ uv run pytest -q tests/test_s8_resume_evidence.py      # 护栏：命令、commi
 
 | 禁止写法 | 事实 | 出处 | 为什么 |
 |---|---|---|---|
-| ❌「准确率 100% / 效果好」 | fixture `fact_accuracy` 是合成语料契约回归分 | `evals/scorecard.json` → `runs.baseline.metrics.fact_accuracy` 〔`55f24cb`〕 | 关开关就会变，测的是流程不是效果 |
-| ❌「p95 延迟 X ms」 | fixture `p95_latency_ms` 是本机合成语料耗时 | `evals/scorecard.json` → `runs.baseline.metrics.p95_latency_ms` 〔`55f24cb`〕 | 0 外部调用；真机 p95 未测 |
-| ❌「零成本 / 每份 X 元」 | fixture `cost_per_report` 与真机 `total_cost_usd` 均不可当成本 | `evals/scorecard.json` → `runs.baseline.metrics.cost_per_report` 〔`55f24cb`〕 | 真机 `evals/live_run.json` → `llm_usage.total_cost_usd` 为 null 〔`96184d5`〕；qwen-plus 单价不在价目表内 |
-| ❌「幻觉率 0%」 | fixture `hallucination_rate` 只反映词法代理 | `evals/scorecard.json` → `runs.baseline.metrics.hallucination_rate` 〔`55f24cb`〕 | 引用层未核验，真机幻觉率未测 |
+| ❌「准确率 100% / 效果好」 | fixture `fact_accuracy` 是合成语料契约回归分 | `evals/scorecard.json` → `runs.baseline.metrics.fact_accuracy` 〔`426f183`〕 | 关开关就会变，测的是流程不是效果 |
+| ❌「p95 延迟 X ms」 | fixture `p95_latency_ms` 是本机合成语料耗时 | `evals/scorecard.json` → `runs.baseline.metrics.p95_latency_ms` 〔`426f183`〕 | 0 外部调用；真机 p95 未测 |
+| ❌「零成本 / 每份 X 元」 | fixture `cost_per_report` 与真机 `total_cost_usd` 均不可当成本 | `evals/scorecard.json` → `runs.baseline.metrics.cost_per_report` 〔`426f183`〕 | 真机 `evals/live_run.json` → `llm_usage.total_cost_usd` 为 null 〔`96184d5`〕；qwen-plus 单价不在价目表内 |
+| ❌「幻觉率 0%」 | fixture `hallucination_rate` 只反映词法代理 | `evals/scorecard.json` → `runs.baseline.metrics.hallucination_rate` 〔`426f183`〕 | 引用层未核验，真机幻觉率未测 |
 | ❌「准确率 0%（因为 supported=0）」 | AI judge 的 supported 计数是极少量样本的判定分布 | `evals/live_score.json` → `summary.supported` 〔`b24f85c`〕 | `usable_as_resume_metric=false`、`is_human_adjudicated=false` |
 | ❌ 把 judge 结果写成人工评测指标 | judge 是 AI 判定，未经人工抽检一致率校准 | `evals/live_score.json` → `is_human_adjudicated` 〔`b24f85c`〕 | 样本见 F17 / F18，另有措辞瑕疵记录 |
 | ❌「独立开发 / 从零自研」 | 本项目基于上游仓库二次开发（Apache-2.0） | `docs/UPSTREAM.md` → 落地 commit 〔`6e7ce22`〕；根目录 `LICENSE` 〔`e73a368`〕 | 必须保留 LICENSE 与上游 commit 归因 |
