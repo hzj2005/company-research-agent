@@ -240,5 +240,7 @@
 - `verify_amount` 节点从「只记录」改成「会动作」：能校正的改正并留痕，
   核对不上的事实不进报告（`dropped_amounts`），全剔光则置 degraded。
 - 复跑结果（Tavily 命中缓存，0 credits）：3300 / 480 / 430 / 500 / 4800 / 5500 亿美元全部正确。
-- **仍有的缺口**：`verify_amount` 只在 financial 子图，行业竞争里的市场规模金额
-  （`$574.8 billion` 这类）没有被核对，只是提示词层面要求折算。
+- **补上了行业侧**：`verify_amount` 原本只在 financial 子图，行业竞争里的市场规模
+  金额（`$574.8 billion` 这类）只有提示词约束。现已把节点提到
+  `graph/agents/amount_guard.py` 共用，并接在 `extract2 → verify_amount → matrix`
+  之前——两轮抽到的 facts 一起核，矩阵只拿核对过的事实。

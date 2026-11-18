@@ -79,7 +79,7 @@ def test_node_drops_fact_whose_amount_is_nowhere_in_source() -> None:
 def test_node_degrades_when_every_fact_is_dropped() -> None:
     out = _run([_fact("估值 42 亿美元")], {SOURCE: "no numbers here"})
     assert out["facts"] == []
-    assert out["degraded"] is True
+    assert out["status"] == "degraded", "剔光了就得按证据不足处理，不能留个空栏目冒充 ok"
     assert "金额" in out["degrade_reason"]
 
 
@@ -91,3 +91,35 @@ def test_node_keeps_facts_without_amount_or_without_source() -> None:
     )
     assert len(out["facts"]) == 2
     assert out["analysis_extra"]["dropped_amounts"] == []
+
+
+# ----------------------------------------------------------- 接线 ---
+
+def test_amount_guard_is_wired_into_financial_and_industry() -> None:
+    """两个栏目都会写金额（估值/营收/市场规模），核对节点必须都在。
+
+    2026-11-18 复查发现：只有财务接了核对，行业的市场规模金额（`$574.8 billion`
+    这类）一直是裸奔的，同一个 10 倍错误没人挡。
+    """
+    from capabilities.retrieval import make_document_tool
+    from config.loader import get_settings
+    from graph.agents.factory import build_all_agent_subgraphs
+
+    settings = get_settings()
+    agents = build_all_agent_subgraphs(settings, make_document_tool(settings))
+    for section in ("financial", "industry"):
+        nodes = {n for n in agents[section].get_graph().nodes if not n.startswith("__")}
+        assert "verify_amount" in nodes, f"{section} 子图没有接金额核对"
+
+
+def test_industry_runs_amount_guard_before_matrix() -> None:
+    """顺序必须是 verify_amount → matrix：矩阵拿的是核对过的事实。"""
+    from capabilities.retrieval import make_document_tool
+    from config.loader import get_settings
+    from graph.agents.factory import build_all_agent_subgraphs
+
+    settings = get_settings()
+    agents = build_all_agent_subgraphs(settings, make_document_tool(settings))
+    edges = {(e.source, e.target) for e in agents["industry"].get_graph().edges}
+    assert ("verify_amount", "matrix") in edges
+    assert ("extract2", "verify_amount") in edges
