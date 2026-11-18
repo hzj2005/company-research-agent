@@ -263,6 +263,10 @@ async def chat(data: ChatRequest):
         decision = await decide_route(data.message, session.get("company", ""), settings)
         company = (decision.get("company") or session.get("company") or "").strip()
         if company:
+            # 用户换公司了：上一家的栏目范围不该继承下来，
+            # 否则「那新闻呢」会拿上一家的范围去套新公司（实测 bug 2026-11-18）。
+            if session.get("company") and session["company"] != company:
+                session["last_sections"] = []
             session["company"] = company
 
         route_meta = {"source": decision.get("source"), "reason": decision.get("reason")}

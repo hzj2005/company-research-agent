@@ -14,5 +14,8 @@
   {"message": "那新闻呢", "company_hint": "Notion", "expect_company": "Notion", "expect_sections": ["news"], "expect_clarify": null, "note": "多轮继承公司"},
   {"message": "那财务呢", "company_hint": "Notion", "expect_company": "Notion", "expect_sections": ["financial"], "expect_clarify": null, "note": "多轮换范围"},
   {"message": "全都要", "company_hint": "Figma", "expect_company": "Figma", "expect_sections": ["company", "industry", "financial", "news"], "expect_clarify": null, "note": "补全其余栏目"},
-  {"message": "我们最近要看什么", "company_hint": "", "expect_company": null, "expect_sections": [], "expect_clarify": "company", "note": "疑问词不是公司名"}
+  {"message": "我们最近要看什么", "company_hint": "", "expect_company": null, "expect_sections": [], "expect_clarify": "company", "note": "疑问词不是公司名"},
+  {"message": "字节跳动的公司概况", "company_hint": "Notion", "expect_company": "字节跳动", "expect_sections": ["company"], "expect_clarify": null, "note": "换公司：本句点名要覆盖会话继承（实测 bug）"},
+  {"message": "字节跳动", "company_hint": "Notion", "expect_company": "字节跳动", "expect_sections": [], "expect_clarify": "scope", "note": "只发一个名字也要认出来，追问话术用新公司"},
+  {"message": "继续看 Notion 的竞品", "company_hint": "字节跳动", "expect_company": "Notion", "expect_sections": ["industry"], "expect_clarify": null, "note": "中途切回上一家"}
 ]

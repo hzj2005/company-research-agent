@@ -1,8 +1,8 @@
 {
   "rules": {
     "mode": "rules",
-    "total": 16,
-    "passed": 16,
+    "total": 19,
+    "passed": 19,
     "accuracy": 1.0,
     "failed_messages": [],
     "cases": [
@@ -346,6 +346,65 @@
           "company": "",
           "sections": [],
           "clarify": "company",
+          "source": "rules"
+        },
+        "failures": []
+      },
+      {
+        "message": "字节跳动的公司概况",
+        "note": "换公司：本句点名要覆盖会话继承（实测 bug）",
+        "passed": true,
+        "expected": {
+          "company": "字节跳动",
+          "sections": [
+            "company"
+          ],
+          "clarify": null
+        },
+        "got": {
+          "company": "字节跳动",
+          "sections": [
+            "company"
+          ],
+          "clarify": null,
+          "source": "rules"
+        },
+        "failures": []
+      },
+      {
+        "message": "字节跳动",
+        "note": "只发一个名字也要认出来，追问话术用新公司",
+        "passed": true,
+        "expected": {
+          "company": "字节跳动",
+          "sections": [],
+          "clarify": "scope"
+        },
+        "got": {
+          "company": "字节跳动",
+          "sections": [],
+          "clarify": "scope",
+          "source": "rules"
+        },
+        "failures": []
+      },
+      {
+        "message": "继续看 Notion 的竞品",
+        "note": "中途切回上一家",
+        "passed": true,
+        "expected": {
+          "company": "Notion",
+          "sections": [
+            "industry"
+          ],
+          "clarify": null
+        },
+        "got": {
+          "company": "Notion",
+          "sections": [
+            "industry"
+          ],
+          "clarify": null,
           "source": "rules"
         },
         "failures": []
@@ -354,8 +413,8 @@
   },
   "llm": {
     "mode": "live",
-    "total": 16,
-    "passed": 16,
+    "total": 19,
+    "passed": 19,
     "accuracy": 1.0,
     "failed_messages": [],
     "cases": [
@@ -699,6 +758,65 @@
           "company": "",
           "sections": [],
           "clarify": "company",
+          "source": "llm"
+        },
+        "failures": []
+      },
+      {
+        "message": "字节跳动的公司概况",
+        "note": "换公司：本句点名要覆盖会话继承（实测 bug）",
+        "passed": true,
+        "expected": {
+          "company": "字节跳动",
+          "sections": [
+            "company"
+          ],
+          "clarify": null
+        },
+        "got": {
+          "company": "字节跳动",
+          "sections": [
+            "company"
+          ],
+          "clarify": null,
+          "source": "llm"
+        },
+        "failures": []
+      },
+      {
+        "message": "字节跳动",
+        "note": "只发一个名字也要认出来，追问话术用新公司",
+        "passed": true,
+        "expected": {
+          "company": "字节跳动",
+          "sections": [],
+          "clarify": "scope"
+        },
+        "got": {
+          "company": "字节跳动",
+          "sections": [],
+          "clarify": "scope",
+          "source": "llm"
+        },
+        "failures": []
+      },
+      {
+        "message": "继续看 Notion 的竞品",
+        "note": "中途切回上一家",
+        "passed": true,
+        "expected": {
+          "company": "Notion",
+          "sections": [
+            "industry"
+          ],
+          "clarify": null
+        },
+        "got": {
+          "company": "Notion",
+          "sections": [
+            "industry"
+          ],
+          "clarify": null,
           "source": "llm"
         },
         "failures": []

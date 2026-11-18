@@ -99,6 +99,50 @@ def test_rule_extracts_chinese_company_without_verb() -> None:
     assert d.sections == ["news"]
 
 
+# ---------- 换公司：本句点名的公司必须盖过会话里上一家 ----------
+
+
+def test_new_company_beats_session_hint() -> None:
+    """实测 bug 2026-11-18：会话查过 Notion，用户改问字节跳动，报告还是 Notion 的。"""
+    d = rule_route("字节跳动的公司概况", "Notion")
+    assert d.company == "字节跳动", "本句点名的公司优先于会话继承"
+    assert d.sections == ["company"]
+
+
+def test_bare_company_name_is_recognized() -> None:
+    """聊天里用户经常只发一个名字（截图里就是这一步）。"""
+    d = rule_route("字节跳动", "Notion")
+    assert d.company == "字节跳动"
+    assert d.need_clarify is True and d.clarify_kind == "scope"
+    assert "字节跳动" in d.question, "追问话术里必须是新公司，不能还问上一家"
+
+
+def test_followup_pronoun_keeps_session_company() -> None:
+    d = rule_route("那新闻呢", "Notion")
+    assert d.company == "Notion", "省略句没有点名新公司，就该继承"
+    assert d.sections == ["news"]
+
+
+def test_noise_words_are_not_mistaken_for_company() -> None:
+    """「帮我看看最近新闻」不能把「最近新闻」当公司名。"""
+    assert rule_route("帮我看看最近新闻").company is None
+    # 尾巴吞进需求词时按需求词截断
+    assert rule_route("帮我看看苹果现在什么情况").company == "苹果"
+
+
+def test_llm_company_switch_is_written_back() -> None:
+    """LLM 判出换公司 → 节点必须回写，/chat 的会话才跟着换。"""
+
+    async def fake(_message: str, _company: str, _settings: Any) -> RouteDecision:
+        return RouteDecision(company="字节跳动", sections=["company"], reason="换公司")
+
+    node = make_router_node(get_settings(), llm_route=fake)
+    out = _run(node, {"company": "Notion", "user_message": "字节跳动的公司概况"})
+
+    assert out["company"] == "字节跳动"
+    assert out["requested_sections"] == ["company"]
+
+
 # ---------- LLM 路径（注入，0 真实调用） ----------
 
 
@@ -187,6 +231,22 @@ def test_llm_says_company_missing_but_message_has_one() -> None:
     assert out["company"] == "特斯拉"
     assert out["clarify"] == {}, "公司能抽出来、栏目也能判出来，就该直接跑"
     assert out["requested_sections"] == ["news"]
+
+
+def test_scope_clarify_without_company_becomes_company_clarify() -> None:
+    """连公司都没有却追问「哪几块」是自相矛盾（实测「我们最近要看什么」）。"""
+
+    async def fake(_message: str, _company: str, _settings: Any) -> RouteDecision:
+        return RouteDecision(
+            company=None, sections=[], need_clarify=True,
+            clarify_kind="scope", question="想看 的哪几块？",
+        )
+
+    node = make_router_node(get_settings(), llm_route=fake)
+    out = _run(node, {"company": "", "user_message": "我们最近要看什么"})
+
+    assert out["clarify"]["kind"] == "company"
+    assert "哪家公司" in out["clarify"]["question"]
 
 
 # ---------- 接线：图里真的跑了这个节点，且派发未被改动 ----------

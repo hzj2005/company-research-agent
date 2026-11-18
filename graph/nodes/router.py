@@ -90,12 +90,35 @@ _CN_STOPWORDS = {
     "什么", "啥", "哪些", "哪个", "怎么样", "如何", "详情", "情况", "一点",
 }
 
+# token 里**含有**这些词，说明抽到的是「需求」而不是「公司名」。
+# 用子串判断而不是全等：正则偷懒时容易把「最近新闻」「财务情况」整段吃进来
+# （实测「帮我看看最近新闻」会抽出 token="最近新闻"），整段公司名跑出去更糟。
+_NOISE_SUBSTRINGS: tuple[str, ...] = (
+    *sorted({kw for kws in _KEYWORDS.values() for kw in kws}),  # 栏目词
+    "东西", "信息", "资料", "报告", "情况", "详情", "怎么样", "如何",
+    "什么", "哪些", "哪个", "一点", "一些", "全部", "所有", "相关",
+    "最近", "近期", "今年", "去年", "目前", "现在", "今天",
+    "帮我", "帮忙", "麻烦", "一下", "看看", "查查", "给我",
+    "这家", "那家", "这个", "那个", "这些", "那些",
+)
+
+# 句首的客套/动词，剥掉之后如果整句只剩一个名字，就当成公司名（聊天里最常见的一步）
+_LEAD_FILLERS: tuple[str, ...] = (
+    "帮我", "帮忙", "麻烦", "我想", "我要", "想", "请", "给我",
+    "看看", "看一下", "查一下", "查查", "查", "了解", "调研", "研究",
+    "分析", "搜", "关注",
+)
+_PUNCT = re.compile(r"[，。！？、,.!?~～\s]+")
+
 
 
 class RouteDecision(BaseModel):
     """路由判定结果。字段与 LLM 结构化输出共用，便于两条路径互相替换。"""
 
-    company: str | None = Field(default=None, description="要调研的公司；判不出留空")
+    company: str | None = Field(
+        default=None,
+        description="**这句话里**提到/点名的公司；本句没提公司就留空（不要回显已知公司）",
+    )
     sections: list[str] = Field(default_factory=list, description="要跑的栏目 key")
     need_clarify: bool = Field(default=False, description="是否需要追问用户")
     clarify_kind: ClarifyKind | None = Field(default=None, description="缺公司/缺范围/指代不明")
@@ -138,15 +161,70 @@ def rule_sections(message: str) -> tuple[list[str], list[str], bool]:
     return picked, excluded, wants_all
 
 
+def _is_noise_token(token: str) -> bool:
+    """token 是不是「需求词」而非公司名（子串判断）。"""
+    return any(word in token for word in _NOISE_SUBSTRINGS)
+
+
+def _trim_noise(token: str) -> str:
+    """把被正则吞进来的需求词从尾部切掉：「苹果现在什么情况」→「苹果」。
+
+    在第一个需求词处截断；起点就是需求词（「最近新闻」）则不截，
+    留给 `_accept_token` 整个丢掉。
+    """
+    if not _is_noise_token(token):
+        return token
+    cut = len(token)
+    for word in _NOISE_SUBSTRINGS:
+        index = token.find(word)
+        if 0 < index < cut:
+            cut = index
+    return token[:cut] if cut > 0 else token
+
+
+def _accept_token(raw: str) -> str:
+    """统一的公司名验收：长度、指代、栏目词全部挡掉，不合格返回空串。"""
+    token = raw.strip(" .,，。!！?？:：")
+    if len(token) < 2 or token.isdigit():
+        return ""
+    if token in _PRONOUNS or token in _CN_STOPWORDS or token in _ALL_WORDS:
+        return ""
+    # 「那家公司」「这个行业」这类：剥/没剥后缀都不能当成公司
+    if any(token.startswith(p) for p in _PRONOUNS):
+        return ""
+    # 「那它的新闻呢」会抽出「那它」——带人称代词的 token 一律不是公司名
+    if any(char in token for char in "它他她我你您"):
+        return ""
+    if _is_noise_token(token):
+        return ""
+    return token
+
+
+def _bare_company(message: str) -> str:
+    """整句就是一个名字（「字节跳动」「Notion」）——剥掉客套和动词后剩下的就是它。"""
+    token = _PUNCT.sub("", message)
+    changed = True
+    while changed:
+        changed = False
+        for filler in _LEAD_FILLERS:
+            if token.startswith(filler) and len(token) > len(filler) + 1:
+                token = token[len(filler):]
+                changed = True
+    if 2 <= len(token) <= 20 and re.fullmatch(r"[\u4e00-\u9fa5A-Za-z0-9&.\-]+", token):
+        return _accept_token(_trim_noise(token))
+    return ""
+
+
 def guess_company(message: str) -> str:
     """从一句话里猜公司名。猜不准就返回空串，由调用方追问。
 
     只做保守启发：优先取英文名（Notion / OpenAI / Tesla 这类最常见），
-    再退到「查一下 X 的…」句式。抽到指代词（那家/这个/它）一律当没抽到。
+    再退到「查一下 X 的…」句式，最后才看「整句就是一个名字」。
+    抽到指代词（那家/这个/它）或栏目词（新闻/财务）一律当没抽到。
     """
     for match in _LATIN_NAME.finditer(message):
-        token = match.group(0).strip(" .,，。!！?？")
-        if len(token) >= 2 and not token.isdigit():
+        token = _accept_token(match.group(0))
+        if token:
             return token
     for pattern in _CN_PATTERNS:
         match = pattern.search(message)
@@ -155,14 +233,24 @@ def guess_company(message: str) -> str:
         token = match.group(1).strip()
         if not token or token in _PRONOUNS or token in _CN_STOPWORDS:
             continue
+        token = _trim_noise(token)
         # 「健身行业」「特斯拉公司」→ 去掉类目后缀，留下主体
         for suffix in ("行业", "领域", "赛道", "市场", "公司"):
             if token.endswith(suffix) and len(token) > len(suffix) + 1:
                 token = token[: -len(suffix)]
                 break
-        if token:
-            return token
-    return ""
+        accepted = _accept_token(token) if token else ""
+        if accepted:
+            return accepted
+    return _bare_company(message)
+
+
+def named_company(message: str) -> str:
+    """本句**明确点名**的公司（用于覆盖会话继承的上一家）。
+
+    判不准就返回空串——空串表示「这句话没说公司」，调用方才好退回会话里那家。
+    """
+    return guess_company(message)
 
 
 def _normalize_sections(raw: list[str] | tuple[str, ...] | None) -> list[str]:
@@ -180,9 +268,14 @@ def clarify_options() -> list[dict[str, str]]:
 
 
 def rule_route(message: str, company_hint: str = "") -> RouteDecision:
-    """确定性规则兜底：fixture、无 key、LLM 失败都走这里。"""
+    """确定性规则兜底：fixture、无 key、LLM 失败都走这里。
+
+    优先级：**本句点名的公司** > 会话继承的公司。理由是多轮对话里用户改问
+    另一家公司时，「上一家」绝不该盖过这句话（实测就是这么把字节跳动的报告
+    写成了 Notion 的）。
+    """
     picked, _excluded, _wants_all = rule_sections(message)
-    company = (company_hint or "").strip() or guess_company(message)
+    company = named_company(message) or (company_hint or "").strip()
 
     if not company:
         return RouteDecision(
@@ -221,6 +314,8 @@ _SYSTEM = """你在判断用户想调研什么。只输出结构化结果，不�
 判定规则：
 0. 已知公司 = 「{known_company}」。只要它不是「（用户未提供）」，就把它当作公司主体，
    不要因为这句话里没重复公司名就追问公司（多轮对话里用户常用「那新闻呢」）。
+0b. 但如果这句话**明确点了另一家公司**（哪怕只是一个光秃秃的名字，如「字节跳动」），
+   那就是用户换公司了：company 填这家新的，**不要**再沿用已知公司。
 1. 句子里出现任何栏目线索就选上对应 key，哪怕只有几个字：
    「那新闻呢」→ news；「那财务呢」→ financial。
 2. 用户明确点名了哪几块，就只选那几块；可以多选。
@@ -230,7 +325,8 @@ _SYSTEM = """你在判断用户想调研什么。只输出结构化结果，不�
 5. 既没有已知公司、句子里也判不出公司 → need_clarify=true，clarify_kind=company。
 6. 公司已知但**完全没有**栏目线索（如「帮我查一下 Notion」）→ need_clarify=true，
    clarify_kind=scope，question 用一句话问「想看哪几块」，不要替用户决定。
-7. 不要编造公司名。拿不准就追问，不要猜。"""
+7. 不要编造公司名。拿不准就追问，不要猜。
+8. company 只填**这句话里出现**的公司名；本句省略了公司就留空，由调用方继承会话。"""
 
 
 async def llm_route_message(
@@ -333,11 +429,21 @@ def make_router_node(
 
         # ② 校验：非法 key 丢弃，去重，按配置顺序
         sections = _normalize_sections(decision.sections)
-        # 模型偶尔不回公司名（实测："帮我查一下 Notion" 回了 scope 但 company=null），
-        # 这时用同一套启发式补，否则追问话术里没有主体、下一轮也接不上。
+        # 公司名三方判定，优先级从高到低：
+        #   1. 本句明确点名的公司（用户换公司了，上一家必须让位）；
+        #   2. 模型在这句话里读到的公司（只在本句出现过才采信，防它回显旧公司）；
+        #   3. 会话继承的 company_hint（「那新闻呢」这种省略句）；
+        #   4. 模型给的主体（本句没提、会话也没有时兜底）。
+        named = named_company(message)
+        message_company = named
+        if not message_company:
+            candidate = (decision.company or "").strip()
+            if candidate and candidate != company_hint and candidate in message:
+                message_company = candidate
         company = (
-            company_hint or (decision.company or "") or guess_company(message)
+            message_company or company_hint or (decision.company or "")
         ).strip()
+
         # 确定性兜底：模型偶尔漏掉明显的栏目线索（实测「那新闻呢」回了空集合）。
         # 只有主体明确时才兜——连公司都没有的话，补出栏目也不能开跑，仍应追问公司。
         if not sections and company:
@@ -366,6 +472,11 @@ def make_router_node(
         if need_clarify and clarify_kind == "company" and company:
             clarify_kind = "scope"
             question = f"想看 {company} 的哪几块？"
+        # 反过来：连公司都没有却要「追问范围」是自相矛盾的——问哪几块之前得先知道
+        # 问的是谁（实测「我们最近要看什么」模型给了 scope 但 company=null）。
+        elif need_clarify and clarify_kind in (None, "scope") and not company:
+            clarify_kind = "company"
+            question = "你想调研哪家公司？给我公司名或官网链接就行。"
         # 追问范围时，话术里必须带公司名，否则下一轮用户不知道在问谁
         elif need_clarify and clarify_kind == "scope" and company and company not in question:
             question = f"想看 {company} 的哪几块？"
@@ -404,8 +515,9 @@ def make_router_node(
             ),
             "review_notes": notes,
         }
-        # 只有原本没有公司时才回写，避免覆盖调用方给的主体
-        if not company_hint and company:
+        # 只有原本没有公司、或本句换了公司时才回写；同名的不用重复写。
+        # 不回写的话，/chat 的会话状态会一直停在上一家（换公司后追问话术跟着错）。
+        if company and company != company_hint:
             result["company"] = company
         return result
 

@@ -2,6 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, Loader2 } from 'lucide-react';
 import { glassStyle, fadeInAnimation } from '../styles';
+import { formatReportMarkdown } from '../utils/reportMarkdown';
 
 interface ResearchReportProps {
   report: string;
@@ -86,7 +87,7 @@ const ResearchReport = ({
             )
           }}
         >
-          {report}
+          {formatReportMarkdown(report)}
         </ReactMarkdown>
       </div>
     </div>

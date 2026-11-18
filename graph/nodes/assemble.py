@@ -194,6 +194,9 @@ def assemble_report(
         lines.append("")
 
     # ④ References（与正文同源）
+    # 一行一条、不加列表符号：`evals/metrics.py` 与 `evals/live_quality.py` 都按
+    # `^[n] 标题 — url` 解析来源清单，格式是被评测消费的契约，不要为了显示改这里
+    # （对话界面的 Markdown 软换行合并问题在 ui 侧处理）。
     lines.extend(["## References", ""])
     for url in ordered:
         meta = ref_meta.get(url, {})

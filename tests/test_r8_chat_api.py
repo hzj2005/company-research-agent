@@ -99,6 +99,32 @@ def test_chat_multi_turn_inherits_company(client: TestClient) -> None:
     assert second["sections"] == ["news"], "换范围不该把上一轮的栏目一起带上"
 
 
+def test_chat_switches_company_mid_session(client: TestClient) -> None:
+    """实测 bug 2026-11-18：换了公司，任务还是上一家（截图里 Notion/字节跳动）。"""
+    first = client.post("/chat", json={"message": "Notion 的财务"}).json()
+    second = client.post(
+        "/chat",
+        json={"message": "字节跳动的公司概况", "thread_id": first["thread_id"]},
+    ).json()
+
+    assert second["type"] == "accepted"
+    assert second["company"] == "字节跳动", "本句点名的公司必须生效"
+    assert second["sections"] == ["company"]
+
+
+def test_chat_clarify_then_new_company(client: TestClient) -> None:
+    """追问话术也不能拿上一家顶包。"""
+    first = client.post("/chat", json={"message": "Notion 的财务"}).json()
+    clarify = client.post(
+        "/chat", json={"message": "字节跳动", "thread_id": first["thread_id"]}
+    ).json()
+
+    assert clarify["type"] == "clarify"
+    assert clarify["company"] == "字节跳动"
+    assert "字节跳动" in clarify["question"]
+    assert "Notion" not in clarify["question"]
+
+
 def test_chat_rejects_empty_message(client: TestClient) -> None:
     assert client.post("/chat", json={"message": "   "}).status_code == 422
 

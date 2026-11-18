@@ -3,6 +3,7 @@ import { Loader2, Send } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { glassStyle } from '../styles';
+import { formatReportMarkdown } from '../utils/reportMarkdown';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -203,7 +204,9 @@ const ChatPanel = ({ blocked }: ChatPanelProps) => {
 
                 {message.report && (
                   <div className="prose prose-sm mt-1 max-w-none">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.report}</ReactMarkdown>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {formatReportMarkdown(message.report)}
+                    </ReactMarkdown>
                   </div>
                 )}
 
