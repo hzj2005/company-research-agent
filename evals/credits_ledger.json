@@ -85,6 +85,13 @@
       "calls": 3,
       "artifact": "无（验证脚本未落盘）",
       "note": "验证 industry 两阶段时未锁 APP_MODE=fixture，真实调用 3 次 Tavily（Obsidian/Coda/Notion 各 1 条 query）。同时暴露两个问题：竞品名单混入目标公司自身（已修）、fixture 缺 competitor_docs 样本（待补）。"
+    },
+    {
+      "stage": "2026-11-18 界面真实运行（字节跳动 行业竞争，验证金额核对接线）",
+      "credits": 6,
+      "calls": 3,
+      "artifact": "无（界面任务，未落盘）",
+      "note": "首轮 industry 查询命中缓存（0 credits），第二阶段竞品检索真实调用 3 次（腾讯/百度/阿里巴巴各 1 条，advanced=2）。金额修正生效：$574.8 billion → 5748 亿美元。同时暴露：矩阵产物在 postprocess 关闭时不渲染，但竞品检索到的文档仍进了 References（云定价噪声）。"
     }
   ],
   "total_credits": 96
