@@ -92,7 +92,14 @@
       "calls": 3,
       "artifact": "无（界面任务，未落盘）",
       "note": "首轮 industry 查询命中缓存（0 credits），第二阶段竞品检索真实调用 3 次（腾讯/百度/阿里巴巴各 1 条，advanced=2）。金额修正生效：$574.8 billion → 5748 亿美元。同时暴露：矩阵产物在 postprocess 关闭时不渲染，但竞品检索到的文档仍进了 References（云定价噪声）。"
+    },
+    {
+      "stage": "2026-11-18 界面真实运行（字节跳动 行业竞争，验证新查询口径）",
+      "credits": 6,
+      "calls": 3,
+      "artifact": "无（界面任务，未落盘）",
+      "note": "按平台口径重跑竞品检索（腾讯/百度/阿里巴巴 market share revenue users competition），3 次 advanced 调用。矩阵已渲染、无文档粘贴；随后两次复跑全部命中缓存（0 credits）。"
     }
   ],
-  "total_credits": 102
+  "total_credits": 108
 }

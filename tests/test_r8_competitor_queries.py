@@ -109,3 +109,40 @@ def test_matrix_renders_distinct_cells_as_quote_block() -> None:
     assert "字节跳动：字节跳动广告收入 300 亿美元" in line
     assert "腾讯：腾讯广告收入 200 亿美元" in line
     assert "[1]" in line, "矩阵里的每一格都要带引用编号"
+
+
+def test_matrix_prefers_sentence_about_one_subject() -> None:
+    """一句「字节跳动的对手是腾讯、百度」不该被三个主体共用。"""
+    from capabilities.postprocess import industry_postprocess
+
+    facts = [
+        _fact("字节跳动在国内的主要竞争对手是腾讯、百度、阿里巴巴等巨头", "https://e.org/a"),
+        _fact("腾讯 2024 年广告收入约 1200 亿元人民币，市场规模领先", "https://e.org/b"),
+        _fact("阿里巴巴 2024 年广告收入约 800 亿元人民币，市场规模第二", "https://e.org/c"),
+    ]
+    out = industry_postprocess(facts, company="字节跳动")
+    cells = out["comparison_matrix"]["cells"]
+    tencent = [c for c in cells if c["company"] == "腾讯"]
+    assert tencent and tencent[0]["text"].startswith("腾讯 2024 年"), "应优先用只讲腾讯的那句"
+
+
+def test_shared_sentence_is_rendered_once() -> None:
+    """三格共用同一句时，只渲染一格；两格相同的那格被丢掉后不足两格就不画。"""
+    settings = apply_overrides(get_settings(), {"features.postprocess": True})
+    cells = [
+        {"dimension": "竞争格局", "company": "字节跳动", "text": "字节跳动的内部竞品包括今日头条和西瓜视频", "source_url": "https://e.org/m"},
+        {"dimension": "竞争格局", "company": "今日头条", "text": "字节跳动的内部竞品包括今日头条和西瓜视频", "source_url": "https://e.org/m"},
+        {"dimension": "竞争格局", "company": "西瓜视频", "text": "字节跳动的内部竞品包括今日头条和西瓜视频", "source_url": "https://e.org/m"},
+    ]
+    report, _ = assemble_report("字节跳动", [_industry_section(cells)], settings)
+    assert "对比（竞争格局）" not in report, "三行一模一样的文字不算对比"
+
+
+def test_industry_category_words_are_not_competitors() -> None:
+    """「跨内容、电商与 AI 多领域」里的 电商/AI 是类目词，不是竞品名。"""
+    facts = [
+        _fact("字节跳动的主要竞争对手是腾讯、百度、阿里巴巴等拥有庞大用户基础并跨内容、电商与 AI 多领域提供服务的本土互联网巨头")
+    ]
+    names = [c.name for c in _detect_competitors(facts)]
+    assert "电商" not in names and "AI" not in names
+    assert names[:3] == ["腾讯", "百度", "阿里巴巴"]

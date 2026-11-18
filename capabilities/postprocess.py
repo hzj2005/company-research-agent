@@ -93,21 +93,40 @@ _NAME_SPLIT = re.compile(r"[、,，/;；]|以及|和|与|及")
 _NAME_HEAD = re.compile(r"[A-Z][A-Za-z0-9.&]{1,20}|[\u4e00-\u9fa5]{2,6}")
 # 「等/这类」之后是描述，不是名字
 _NAME_TAILS = ("等", "这类", "之类", "之流", "在内")
+# 片段开头的连接词/限定词：剥掉它们才剩下名字（实测「还包括腾讯」被当成一个名字）
+_NAME_PREFIXES = (
+    "还包括", "以及", "还有", "包括", "其中", "主要是", "其外部", "其",
+    "和", "与", "及", "还",
+)
 # 名字里带这些词说明抽到的是描述性短语，不是专名
 _GENERIC_WORDS = (
     "巨头", "公司", "平台", "集团", "厂商", "企业", "玩家", "互联网",
     "行业", "领域", "市场", "生态", "产品", "服务", "软件", "工具",
 )
+# 单字连接词只在开头剥，不能拿来判「名字里含它就作废」——那样「和睦家」也会被毙掉
+_BAD_IN_NAME = tuple(prefix for prefix in ("还包括", "以及", "还有", "包括", "其中") )
 # 通用词黑名单：抽到这些说明句式里的不是真名字
 _STOP_NAMES = frozenset({
     "竞品", "对手", "工具", "产品", "公司", "同类", "其他", "以下", "包括",
     "直接", "主要", "间接", "以及", "多家", "市场", "生态", "模板", "协作",
+    # 行业类目词：实测「跨内容、电商与 AI 多领域提供服务」会把「电商」「AI」
+    # 当成竞品名，第二轮就去搜「AI market share ...」了
+    "电商", "内容", "社交", "游戏", "广告", "搜索", "短视频", "直播",
+    "云计算", "人工智能", "芯片", "汽车", "手机", "AI", "SaaS",
 })
 
 
 def _clean_candidate(segment: str) -> str:
     """从一个分隔片段里取出名字；取不出或像描述就返回空串。"""
     piece = segment.strip(" .,，。；;:：")
+    # 「其外部竞争对手还包括腾讯」这种片段：把连接词剥掉才剩下名字
+    stripped = True
+    while stripped:
+        stripped = False
+        for prefix in _NAME_PREFIXES:
+            if piece.startswith(prefix) and len(piece) > len(prefix) + 1:
+                piece = piece[len(prefix):]
+                stripped = True
     for marker in _NAME_TAILS:
         cut = piece.find(marker)
         if cut > 0:
@@ -119,7 +138,7 @@ def _clean_candidate(segment: str) -> str:
     token = matched.group(0).strip(".,")
     if len(token) < 2 or token in _STOP_NAMES:
         return ""
-    if any(word in token for word in _GENERIC_WORDS):
+    if any(word in token for word in _GENERIC_WORDS + _BAD_IN_NAME):
         return ""
     return token
 
@@ -203,24 +222,31 @@ def _build_comparison_matrix(
     """事实对比矩阵：每个维度找一条提到该主体的原文 fact 搬运，不生成判断。
 
     无对应事实的 (维度, 主体) 记进 missing，绝不脑补。
+    选句优先「只提到这一个主体」的：一句「字节跳动的对手是腾讯、百度」会把同一行
+    文字填满所有公司，看着像对比、其实什么都没比（2026-11-18 实测）。
     """
     cells: list[MatrixCell] = []
     missing: list[str] = []
     targets = [company] + [c.name for c in competitors]
+    lowered = [t.lower() for t in targets]
     for dimension in _SLOT_KEYWORDS:
         for target in targets:
-            hit = next(
-                (
-                    f
-                    for f in facts
-                    if target.lower() in f.claim.lower()
-                    and any(kw in f.claim.lower() for kw in _SLOT_KEYWORDS[dimension])
-                ),
-                None,
-            )
-            if hit is None:
+            sentence = target.lower()
+            pool = [
+                f
+                for f in facts
+                if sentence in f.claim.lower()
+                and any(kw in f.claim.lower() for kw in _SLOT_KEYWORDS[dimension])
+            ]
+            if not pool:
                 missing.append(f"{dimension}/{target}")
                 continue
+            exclusive = [
+                f
+                for f in pool
+                if sum(1 for other in lowered if other and other in f.claim.lower()) == 1
+            ]
+            hit = (exclusive or pool)[0]
             cells.append(
                 MatrixCell(
                     dimension=dimension,

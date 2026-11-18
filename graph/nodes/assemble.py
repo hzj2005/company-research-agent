@@ -102,14 +102,23 @@ def _render_analysis(
         for dimension, group in by_dimension.items():
             # 「对比」得真有差别：同一句话同时提到两个竞品时，会变成两行一模一样
             # 的文字（实测「直接竞品包括 Obsidian 与 Coda」），那不叫对比，跳过。
-            distinct = {str(cell.get("text") or "").strip() for cell in group}
-            if len(group) < 2 or len(distinct) < 2 or painted >= 3:
-                continue
-            parts = []
-            for cell in group[:3]:
+            # 按**渲染后的预览**判重——原文可能只在 60 字之后才不同，读者看到的
+            # 仍是三行一模一样的字。
+            previews = []
+            seen_text = set()
+            for cell in group:
                 text = str(cell.get("text") or "").strip()
                 if len(text) > 60:
                     text = text[:60] + "…"
+                # 同一句话被多个主体共用时只留第一格：否则会出现三行一模一样的字
+                if text in seen_text:
+                    continue
+                seen_text.add(text)
+                previews.append((cell, text))
+            if len(previews) < 2 or painted >= 3:
+                continue
+            parts = []
+            for cell, text in previews[:3]:
                 cite = _cite([str(cell.get("source_url") or "")], norm_index)
                 parts.append(f"{cell.get('company')}：{text} {cite}".strip())
             lines.append(f"> 对比（{dimension}）：{'；'.join(parts)}")

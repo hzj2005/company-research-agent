@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
@@ -66,6 +67,54 @@ class ExtractionResult:
 
 # 公开别名：各栏目 prompt 在通用规则上追加自己的专属要求时用
 BASE_SYSTEM_PROMPT = _SYSTEM_PROMPT
+
+# claim 形状红线：这几种东西不是「一条事实」，是文档粘贴
+_MAX_CLAIM_CHARS = 300
+
+
+def _reject_reason(claim: str) -> str:
+    """claim 形状不合格的原因；合格返回空串。
+
+    2026-11-18 真实报告实测：行业栏混进了一整段维基原文（英文、带 `[edit]`、
+    带表格 `| --- |`）。这不是「事实不准」，而是压根不是一条事实，必须挡在
+    进状态之前——否则它会被当成证据句进了正文。
+    """
+    if not claim:
+        return "empty"
+    if "\n" in claim:
+        return "multiline"
+    if len(claim) > _MAX_CLAIM_CHARS:
+        return "too_long"
+    if any(mark in claim for mark in ("[edit]", "| ---", "{|", "[[", "]]")):
+        return "markup"
+    if not re.search(r"[\u4e00-\u9fa5]", claim) and len(claim) > 80:
+        return "not_chinese_chunk"
+    return ""
+
+
+def sanitize_facts(
+    facts: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """挡掉「不是一条事实」的条目：多行粘贴、表格/维基标记、超长英文块。
+
+    只判形状，不判内容真假——真假交给金额核对与证据判定。
+    """
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for item in facts:
+        claim = str(item.get("claim") or "").strip()
+        reason = _reject_reason(claim)
+        if reason:
+            dropped.append(
+                {
+                    "claim": claim[:120],
+                    "reason": reason,
+                    "source_url": item.get("source_url"),
+                }
+            )
+            continue
+        kept.append({**item, "claim": claim})
+    return kept, dropped
 
 
 def make_extraction_chain(model: BaseChatModel, *, system_prompt: str | None = None) -> Runnable:
