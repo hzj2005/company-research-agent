@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 628" width="1360" height="1256" role="img">
+<title>用户 query 处理流程图</title>
+<desc>从用户输入到报告输出，标出两条不消耗额度的短路分支</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.t13b{fill:#0C447C;font-size:13px;font-weight:500}
+.t11b{fill:#185FA5;font-size:11px}
+.t13g{fill:#444441;font-size:13px;font-weight:500}
+.t11g{fill:#5F5E5A;font-size:11px}
+.t13a{fill:#633806;font-size:13px;font-weight:500}
+.t11a{fill:#633806;font-size:11px;font-weight:500}
+.bb{fill:#E6F1FB;stroke:#185FA5;stroke-width:0.5}
+.bg{fill:#F1EFE8;stroke:#888780;stroke-width:0.5}
+.ba{fill:#FAEEDA;stroke:#854F0B;stroke-width:0.5}
+.ln{stroke:#888780;stroke-width:1;fill:none}
+.la{stroke:#854F0B;stroke-width:1;fill:none}
+</style>
+<rect class="bb" x="210" y="40" width="260" height="44" rx="8"/>
+<text class="t13b" x="340" y="56" text-anchor="middle" dominant-baseline="central">用户输入一句话</text>
+<text class="t11b" x="340" y="71" text-anchor="middle" dominant-baseline="central">「字节跳动的新闻」</text>
+<path class="ln" d="M340 84 L340 100" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="100" width="260" height="52" rx="8"/>
+<text class="t13b" x="340" y="116" text-anchor="middle" dominant-baseline="central">route 判定（LLM + 规则）</text>
+<text class="t11b" x="340" y="133" text-anchor="middle" dominant-baseline="central">公司（点名 &gt; 会话继承）· 栏目 · 是否追问</text>
+<text class="t11b" x="340" y="146" text-anchor="middle" dominant-baseline="central">看不清就不猜</text>
+<path class="ln" d="M210 126 L194 126" marker-end="url(#arrow)"/>
+<rect class="ba" x="40" y="104" width="150" height="44" rx="8"/>
+<text class="t13a" x="52" y="120" dominant-baseline="central">意图不明 → 追问</text>
+<text class="t11a" x="52" y="135" dominant-baseline="central">0 检索 0 模型</text>
+<path class="ln" d="M340 152 L340 168" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="168" width="260" height="44" rx="8"/>
+<text class="t13b" x="340" y="184" text-anchor="middle" dominant-baseline="central">查历史快照</text>
+<text class="t11b" x="340" y="199" text-anchor="middle" dominant-baseline="central">同公司 + 同栏目 + 30 天内</text>
+<path class="ln" d="M470 190 L486 190" marker-end="url(#arrow)"/>
+<rect class="ba" x="490" y="168" width="150" height="52" rx="8"/>
+<text class="t13a" x="502" y="184" dominant-baseline="central">命中 → 先问用户</text>
+<text class="t11a" x="502" y="199" dominant-baseline="central">看上次 / 重新调研</text>
+<text class="t11a" x="502" y="212" dominant-baseline="central">不建任务</text>
+<path class="ln" d="M565 220 L565 236" marker-end="url(#arrow)"/>
+<rect class="bg" x="490" y="236" width="150" height="44" rx="8"/>
+<text class="t13g" x="502" y="252" dominant-baseline="central">看上次结论</text>
+<text class="t11g" x="502" y="267" dominant-baseline="central">0 检索 0 模型</text>
+<path class="la" d="M490 206 L472 250" marker-end="url(#arrow)"/>
+<path class="ln" d="M340 212 L340 228" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="228" width="260" height="44" rx="8"/>
+<text class="t13b" x="340" y="244" text-anchor="middle" dominant-baseline="central">建任务，开始检索</text>
+<text class="t11b" x="340" y="259" text-anchor="middle" dominant-baseline="central">到此之前不花任何额度</text>
+<path class="ln" d="M340 272 L340 288" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="288" width="260" height="52" rx="8"/>
+<text class="t13b" x="340" y="304" text-anchor="middle" dominant-baseline="central">Orchestrator 派发子图</text>
+<text class="t11b" x="340" y="321" text-anchor="middle" dominant-baseline="central">只跑选中的栏目</text>
+<text class="t11b" x="340" y="334" text-anchor="middle" dominant-baseline="central">未选中的不跑、不渲染</text>
+<path class="ln" d="M340 340 L340 356" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="356" width="260" height="72" rx="8"/>
+<text class="t13b" x="340" y="370" text-anchor="middle" dominant-baseline="central">栏目子图 × N（各自独立）</text>
+<text class="t11b" x="340" y="387" text-anchor="middle" dominant-baseline="central">retrieve → guard → extract → judge</text>
+<text class="t11b" x="340" y="401" text-anchor="middle" dominant-baseline="central">→ 专属节点 → write</text>
+<text class="t11a" x="340" y="417" text-anchor="middle" dominant-baseline="central">judge 不通过 → 回 retrieve 重试（最多 2 轮）</text>
+<path class="ln" d="M340 428 L340 436" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="436" width="260" height="44" rx="8"/>
+<text class="t13b" x="340" y="452" text-anchor="middle" dominant-baseline="central">history 挂上次结论对照块</text>
+<text class="t11b" x="340" y="467" text-anchor="middle" dominant-baseline="central">不进 facts、不占 [n] 编号</text>
+<path class="ln" d="M340 480 L340 496" marker-end="url(#arrow)"/>
+<rect class="bb" x="210" y="496" width="260" height="52" rx="8"/>
+<text class="t13b" x="340" y="512" text-anchor="middle" dominant-baseline="central">briefing 统一编号</text>
+<text class="t11b" x="340" y="529" text-anchor="middle" dominant-baseline="central">拼 References，生成报告</text>
+<text class="t11b" x="340" y="542" text-anchor="middle" dominant-baseline="central">证据不足就如实写「未找到」</text>
+<path class="ln" d="M340 548 L340 564" marker-end="url(#arrow)"/>
+<rect class="bg" x="210" y="564" width="260" height="44" rx="8"/>
+<text class="t13g" x="340" y="580" text-anchor="middle" dominant-baseline="central">输出报告</text>
+<text class="t11g" x="340" y="595" text-anchor="middle" dominant-baseline="central">正文 + 引用编号 + 来源清单</text>
+</svg>
