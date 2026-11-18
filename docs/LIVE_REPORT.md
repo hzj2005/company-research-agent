@@ -19,7 +19,7 @@ uv run pytest -q tests/test_s8_live_report.py  # 逐个数字按出处重算
 |---|---|---|
 | 语料 | 合成 fixture 〔`evals/scorecard.json` → `provenance`〕 | 真实网页检索结果 〔`evals/live_run.json` → `config.app_mode`〕 |
 | 样本规模 | 3 〔`evals/scorecard.json` → `runs.baseline.counts.cases`〕 | 仅 `Notion` 一份真实报告 〔`evals/live_run.json` → `company`〕 |
-| 待比对事实条数 | 23 〔`evals/scorecard.json` → `runs.baseline.counts.expected_claims`〕 | 5 〔`evals/live_score.json` → `dataset.scored_claims`〕 |
+| 待比对事实条数 | 31 〔`evals/scorecard.json` → `runs.baseline.counts.expected_claims`〕 | 5 〔`evals/live_score.json` → `dataset.scored_claims`〕 |
 | 判定方式 | 精确文本匹配 + 词法包含代理 〔`evals/scorecard.json` → `disclaimer`〕 | AI 语义 judge（qwen-plus） 〔`evals/live_score.json` → `method`〕 |
 | 外部 LLM 调用 | 0 〔`evals/scorecard.json` → `external_calls.llm`〕 | 4 〔`evals/live_run.json` → `llm_usage.successful_requests`〕 |
 | 外部 Tavily 调用 | 0 〔`evals/scorecard.json` → `external_calls.tavily`〕 | 0 〔`evals/live_run.json` → `budget.calls_made`〕 |
@@ -38,7 +38,7 @@ fixture 侧 `provenance = synthetic-fixture-derived`、`mode = fixture`，文件
 | 事实准确率 `fact_accuracy` | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.fact_accuracy`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | 真机侧只有 5 条 AI 判定明细（supported=2 / refuted=2 / not_mentioned=1），另有 20 条没有卷子可比；判定明细不是准确率。 |
 | 引用可追溯 `citation_traceability` | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.citation_traceability`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | fixture 侧是词法包含代理判定；golden 的最终 URL 是否支撑事实未核验，引用层不能出分。 |
 | 幻觉率 `hallucination_rate` | 0.0 〔`evals/scorecard.json` → `runs.baseline.metrics.hallucination_rate`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | 真机报告确有事实错与实体混淆，但没有人工判定的幻觉样本统计，不能换算成比率。 |
-| p95 延迟 `p95_latency_ms` | 2379.819 〔`evals/scorecard.json` → `runs.baseline.metrics.p95_latency_ms`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | fixture 数值是合成语料上的本机墙钟；真机只有单次 26262.3 ms 墙钟，不是 p95。 |
+| p95 延迟 `p95_latency_ms` | 4419.191 〔`evals/scorecard.json` → `runs.baseline.metrics.p95_latency_ms`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | fixture 数值是合成语料上的本机墙钟；真机只有单次 26262.3 ms 墙钟，不是 p95。 |
 | 单份成本 `cost_per_report` | 0.0 〔`evals/scorecard.json` → `runs.baseline.metrics.cost_per_report`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | fixture 侧 0 外部调用故为 0；真机 `llm_usage.total_cost_usd` 为 null，qwen-plus 单价不套用、不编造。 |
 | 拒答率 `abstain_rate` | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.abstain_rate`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | fixture 有专门的拒答样本；真机单次报告 `report_checks.abstain_markers` 为 0，不构成拒答率统计。 |
 | 自纠正成功 `self_correction_success` | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.self_correction_success`〕 | 未测 〔`evals/live_score.json` → `metric_boundary.must_not_be_called`〕 | 真机首轮四个栏目都判 sufficient，`graph.retry_count` 为空，自纠正路径未触发。 |
@@ -46,7 +46,7 @@ fixture 侧 `provenance = synthetic-fixture-derived`、`mode = fixture`，文件
 | LLM 请求数（同一阶段累计口径不同，仅作事实对照） | 0 〔`evals/scorecard.json` → `external_calls.llm`〕 | 4 〔`evals/live_run.json` → `llm_usage.successful_requests`〕 | fixture 是产物声明的 0 调用；真机是端到端一份报告的完成请求数，不含 S8.4 judge 的那 1 次。 |
 | Tavily 请求数 | 0 〔`evals/scorecard.json` → `external_calls.tavily`〕 | 0 〔`evals/live_run.json` → `budget.calls_made`〕 | fixture 0 调用；真机另有 1 次磁盘缓存命中，缓存不扣额度。 |
 
-**表里最容易被误用的一格**：`p95_latency_ms = 2379.819` 与 `cost_per_report = 0.0` 都在 fixture 合成语料 + 0 次 LLM / 0 次 Tavily 调用下产生。真机那份报告的单次墙钟是 26262.3 ms（`timing.note` 明写「不代表 p95」），`llm_usage.total_cost_usd` 是 `null`。**这几个数不是真实 p95、不是真实成本；准确说法是：fixture 侧有值、真机侧全部未测。**
+**表里最容易被误用的一格**：`p95_latency_ms = 4419.191` 与 `cost_per_report = 0.0` 都在 fixture 合成语料 + 0 次 LLM / 0 次 Tavily 调用下产生。真机那份报告的单次墙钟是 26262.3 ms（`timing.note` 明写「不代表 p95」），`llm_usage.total_cost_usd` 是 `null`。**这几个数不是真实 p95、不是真实成本；准确说法是：fixture 侧有值、真机侧全部未测。**
 
 ## 3. 真机侧实测事实（可逐个复核）
 
@@ -89,9 +89,9 @@ fixture 侧 `provenance = synthetic-fixture-derived`、`mode = fixture`，文件
 |---|---|---|---|---|
 | `baseline` | `（无）` | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.fact_accuracy`〕 | 1.0 〔`evals/scorecard.json` → `runs.baseline.metrics.citation_traceability`〕 | 0.0 〔`evals/scorecard.json` → `runs.baseline.metrics.hallucination_rate`〕 |
 | `no_inline_citations` | `{"features.inline_citations": false}` | 1.0 〔`evals/scorecard.json` → `runs.no_inline_citations.metrics.fact_accuracy`〕 | 0.0 〔`evals/scorecard.json` → `runs.no_inline_citations.metrics.citation_traceability`〕 | 1.0 〔`evals/scorecard.json` → `runs.no_inline_citations.metrics.hallucination_rate`〕 |
-| `self_correction_off` | `{"features.self_correction": false}` | 0.869565 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.fact_accuracy`〕 | 1.0 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.citation_traceability`〕 | 0.0 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.hallucination_rate`〕 |
+| `self_correction_off` | `{"features.self_correction": false}` | 0.903226 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.fact_accuracy`〕 | 1.0 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.citation_traceability`〕 | 0.0 〔`evals/scorecard.json` → `runs.self_correction_off.metrics.hallucination_rate`〕 |
 
-关掉行内引用，`citation_traceability` 从 1.0 掉到 0.0、`hallucination_rate` 升到 1.0，而 `fact_accuracy` 纹丝不动；关掉自纠正，`fact_accuracy` 变成 0.869565。**分数随开关变化，说明它测的是「图有没有按预期执行」，不是「报告写得好不好」。**（`p95_latency_ms` 是非确定性字段，不参与 A/B 判定，故本表不列。）
+关掉行内引用，`citation_traceability` 从 1.0 掉到 0.0、`hallucination_rate` 升到 1.0，而 `fact_accuracy` 纹丝不动；关掉自纠正，`fact_accuracy` 变成 0.903226。**分数随开关变化，说明它测的是「图有没有按预期执行」，不是「报告写得好不好」。**（`p95_latency_ms` 是非确定性字段，不参与 A/B 判定，故本表不列。）
 
 ## 5. 已知问题：真机报告的三类硬伤（项目发现，未修）
 
@@ -108,7 +108,7 @@ fixture 侧 `provenance = synthetic-fixture-derived`、`mode = fixture`，文件
 
 - ❌ `fact_accuracy = 1.0` 写成「系统效果好 / 准确率高」——它是合成语料契约回归分，§4 已证随开关变化。
 - ❌ `supported = 2`（共 5 条）写成「准确率 0%」——其中 1 条是「报告没写到」，不是「写反了」；judge 是 AI 判定、非人工评分。
-- ❌ 把 `p95_latency_ms = 2379.819` 或单次墙钟 26262.3 ms 写成「真实 p95」。
+- ❌ 把 `p95_latency_ms = 4419.191` 或单次墙钟 26262.3 ms 写成「真实 p95」。
 - ❌ 把 `cost_per_report = 0.0` 写成「零成本」——那来自 0 次外部调用；`total_cost_usd = null` 就保持 null，不套用 qwen-plus 之外的价目表。
 - ❌ 把 25 条 golden 写成「都测了」——当前只有 5 条有真实报告可比，另 20 条如实跳过。
 - ❌ 编造真实准确率 / 幻觉率 / 引用可追溯率 / p95 / 成本单价；golden 引用层（最终 URL 是否支撑事实）未核验，引用类指标尤其不能出数。
