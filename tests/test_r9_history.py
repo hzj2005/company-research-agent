@@ -269,3 +269,15 @@ def test_chat_without_history_runs_directly(client: TestClient) -> None:
     if body["type"] == "accepted":
         assert body["history"] is False
         assert "job_id" in body
+
+
+def test_history_offer_is_asked_once_per_company_and_sections(client: TestClient) -> None:
+    """同一组（公司 + 栏目）只问一次，别反复拦用户。"""
+    _seed_history()
+    first = client.post("/chat", json={"message": "字节跳动的财务"}).json()
+    assert first["type"] == "history_offer"
+    second = client.post(
+        "/chat",
+        json={"message": "字节跳动的财务", "thread_id": first["thread_id"]},
+    ).json()
+    assert second["type"] == "accepted", "问过一次就该放行，不能反复拦"

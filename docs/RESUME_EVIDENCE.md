@@ -38,7 +38,7 @@ uv run pytest -q tests/test_s8_resume_evidence.py      # 护栏：命令、commi
 | `F09` | 参考文献条目 | `18` | `evals/live_run.json` → `report_checks.reference_lines` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["report_checks"]["reference_lines"], ensure_ascii=False))'` |
 | `F10` | 正文行内引用标记 | `32` | `evals/live_run.json` → `report_checks.inline_citation_markers` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["report_checks"]["inline_citation_markers"], ensure_ascii=False))'` |
 | `F11` | 单次墙钟耗时(ms) | `26262.3` | `evals/live_run.json` → `timing.elapsed_ms` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(d["timing"]["elapsed_ms"], ensure_ascii=False))'` |
-| `F12` | dry-run 预算 query 数 | `12` | `evals/live_dryrun.json` → `budget.query_count` | `59ba7a0` | `uv run python -c 'import json; d=json.load(open("evals/live_dryrun.json", encoding="utf-8")); print(json.dumps(d["budget"]["query_count"], ensure_ascii=False))'` |
+| `F12` | dry-run 预算 query 数 | `12` | `evals/live_dryrun.json` → `budget.query_count` | `2d389f9` | `uv run python -c 'import json; d=json.load(open("evals/live_dryrun.json", encoding="utf-8")); print(json.dumps(d["budget"]["query_count"], ensure_ascii=False))'` |
 | `F26` | 报告栏目数 | `4` | `evals/live_run.json` → `len(config.sections)` | `96184d5` | `uv run python -c 'import json; d=json.load(open("evals/live_run.json", encoding="utf-8")); print(json.dumps(len(d["config"]["sections"]), ensure_ascii=False))'` |
 
 ### 2.2 B 组｜评测工程与数据可信度

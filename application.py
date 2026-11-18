@@ -363,13 +363,17 @@ async def chat(data: ChatRequest):
             })
 
         # ② 有历史就先问用户要不要看上次结论（不建任务、不花额度）
-        if not session.get("history_enabled"):
+        # 同一组（公司 + 栏目）在这个会话里只问一次：用户没点选项又发了新消息，
+        # 不该被同一句历史提示反复拦下来。
+        offer_key = (normalize_company_key(company), tuple(sections))
+        if not session.get("history_enabled") and session.get("history_offered") != offer_key:
             hits = await _find_history(company, sections)
             if hits:
                 items = [summarize_history_hit(hit) for hit in hits.values()]
                 session["history_offer"] = {
                     "company": company, "items": items, "sections": sections,
                 }
+                session["history_offered"] = offer_key
                 labels = "、".join(
                     item.get("label") or item.get("section") or "" for item in items
                 )
