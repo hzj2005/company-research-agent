@@ -96,8 +96,45 @@ def test_existing_provider_priority_unchanged() -> None:
 
 
 def test_llm_model_env_var_feeds_all_roles() -> None:
+    """LLM_MODEL 喂给所有角色；router 留空表示「跟随主模型」。
+
+    2026-11-18 起新增 router 档（轻量分类任务）：默认留空 → 回退到
+    primary_role，**行为与之前逐字一致**；显式配 LLM_MODEL_ROUTER 才分档。
+    """
     settings = load_settings(environ={"LLM_MODEL": "qwen-plus"})
-    assert set(settings.models.roles.values()) == {"qwen-plus"}
+    assert settings.models.roles["research"] == "qwen-plus"
+    assert settings.models.roles["briefing"] == "qwen-plus"
+    assert settings.models.roles["router"] == "", "router 默认留空 = 跟随主模型"
+    assert settings.models.primary_role == "research"
+
+
+def test_router_role_can_point_to_cheaper_model() -> None:
+    """配了 LLM_MODEL_ROUTER → router 用便宜模型，其余角色不受影响。"""
+    settings = load_settings(
+        environ={"LLM_MODEL": "qwen-plus", "LLM_MODEL_ROUTER": "qwen-turbo"}
+    )
+    assert settings.models.roles["router"] == "qwen-turbo"
+    assert settings.models.roles["research"] == "qwen-plus"
+
+
+def test_empty_role_falls_back_to_primary_model() -> None:
+    """router 留空 → 实际构造出来的模型就是主模型（回退真的生效）。"""
+    settings = load_settings(environ={"LLM_MODEL": "qwen-plus"})
+    creds = LLMCredentials(
+        provider="dashscope",
+        api_key=SecretStr(_KEY),
+        base_url=DASHSCOPE_BASE_URL,
+    )
+    client = _mock_client()
+    try:
+        with eval_offline_guard("S8 dashscope unit test") as attempts:
+            model = make_chat_model(
+                settings, "router", credentials=creds, http_async_client=client
+            )
+        assert attempts == []
+        assert model.model_name == "qwen-plus"
+    finally:
+        client.aclose()
 
 
 def test_make_chat_model_uses_qwen_plus_and_dashscope_endpoint_offline() -> None:

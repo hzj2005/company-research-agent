@@ -41,7 +41,15 @@ def make_chat_model(
         raise ValueError(
             f"未知模型角色 {role!r}；可选：{sorted(settings.models.roles)}"
         )
-    model_name = settings.models.roles[role]
+    model_name = (settings.models.roles[role] or "").strip()
+    if not model_name:
+        # 该角色没单独配模型 → 跟随主模型（保持既有行为不变）。
+        primary = settings.models.primary_role
+        model_name = (settings.models.roles.get(primary) or "").strip()
+        if not model_name:
+            raise ValueError(
+                f"角色 {role!r} 未配置模型，且主角色 {primary!r} 也没有可用的模型名"
+            )
     creds = credentials or resolve_llm_credentials()
     common = {
         "model": model_name,

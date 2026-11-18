@@ -74,6 +74,7 @@ async def judge_entities_batch(
 ) -> dict[int, str]:
     """一次调用判定整批文档主体。返回 {文档下标(0-based): verdict}。"""
     from capabilities.llm import make_chat_model
+    from capabilities.retry import call_with_retry
 
     if not docs:
         return {}
@@ -85,8 +86,11 @@ async def judge_entities_batch(
         )
         | model.with_structured_output(_BatchVerdict, method="function_calling")
     )
-    out = await chain.ainvoke(
-        {"company": company, "documents": _render_docs(docs)}
+    out = await call_with_retry(
+        lambda: chain.ainvoke(
+            {"company": company, "documents": _render_docs(docs)}
+        ),
+        label="entity_filter.judge_entities_batch",
     )
     verdicts: dict[int, str] = {}
     for item in getattr(out, "verdicts", []) or []:
@@ -154,7 +158,10 @@ def make_filter_entity_node(
                 "node": "filter_entity",
                 "section": section,
                 "status": "ok",
+                # judged = 送进判定的文档数；verdicts_returned = 模型实际给出判定的条数。
+                # 两者不等说明模型没覆盖全部文档，剩下的按 uncertain 放行（保守）。
                 "judged": len(head),
+                "verdicts_returned": len(verdicts),
                 "kept": len(kept),
                 "dropped": dropped,
                 "uncertain": uncertain,

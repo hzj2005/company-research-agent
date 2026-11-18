@@ -62,6 +62,9 @@ retrieval:
 models:
   temperature: 0
   max_retries: 1                  # 结构化输出校验失败后的重试次数
+  # 某个 role 没配模型时回退到它（默认 research，即主模型）。
+  # 这样「轻量分类任务单独一档」的优化在没配环境变量时**行为逐字不变**。
+  primary_role: research
   roles:
     # LLM_MODEL 由运行环境指定（阿里云百炼用 qwen-plus，OpenRouter 用
     # google/gemini-3.8-flash）；默认值保持上游原样，不改动历史行为。
@@ -69,6 +72,10 @@ models:
     briefing: ${LLM_MODEL:-google/gemini-3.8-flash}
     editor: ${LLM_MODEL:-google/gemini-3.8-flash}
     judge: ${LLM_MODEL:-google/gemini-3.8-flash}
+    # 轻量分类任务（意图路由 / 实体归属判定）单独一档。
+    # 留空 = 跟随 primary_role（行为与之前完全一致）；
+    # 设 LLM_MODEL_ROUTER=qwen-turbo 这类更便宜的模型即可降本。
+    router: ${LLM_MODEL_ROUTER:-}
   fixture:
     # fixture 模式下不调用任何外部模型，返回确定性结构化输出
     stub: true

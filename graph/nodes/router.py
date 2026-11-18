@@ -334,16 +334,20 @@ async def llm_route_message(
 ) -> RouteDecision:
     """LLM 路由：一次结构化调用。校验交给调用方（node），这里只负责拿到原始判定。"""
     from capabilities.llm import make_chat_model
+    from capabilities.retry import call_with_retry
 
-    model = make_chat_model(settings, "research")
+    model = make_chat_model(settings, "router")
     chain = (
         ChatPromptTemplate.from_messages(
             [("system", _SYSTEM), ("human", "{message}")]
         )
         | model.with_structured_output(RouteDecision, method="function_calling")
     )
-    out = await chain.ainvoke(
-        {"message": message, "known_company": company_hint or "（用户未提供）"}
+    out = await call_with_retry(
+        lambda: chain.ainvoke(
+            {"message": message, "known_company": company_hint or "（用户未提供）"}
+        ),
+        label="router.llm_route_message",
     )
     if isinstance(out, RouteDecision):
         return out

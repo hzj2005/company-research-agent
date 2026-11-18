@@ -24,6 +24,7 @@ from langchain_core.exceptions import OutputParserException
 from pydantic import ValidationError
 
 from config.loader import Settings
+from capabilities.retry import call_with_retry
 from graph.contracts import Fact, SectionBrief
 from graph.state import Section
 
@@ -195,7 +196,12 @@ async def extract_section_brief(
 
     for attempt in range(1, attempts + 1):
         try:
-            brief = await chain.ainvoke({"payload": payload})
+            # 网络层（限流/超时）在这里退避重试；重试用尽仍失败则抛出，
+            # 由上层的 ① → ③ 降级链接手（走规则抽取）。
+            brief = await call_with_retry(
+                lambda: chain.ainvoke({"payload": payload}),
+                label=f"structured.extract.{section}",
+            )
             if not isinstance(brief, SectionBrief):
                 raise TypeError(f"抽取结果类型异常：{type(brief).__name__}")
             if brief.section != section:

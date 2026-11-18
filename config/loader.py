@@ -123,6 +123,10 @@ class ModelsConfig(_Strict):
     temperature: float
     max_retries: int = Field(ge=0)
     roles: dict[str, str]
+    # 某个 role 的模型名留空时，回退到这个 role 指定的模型。
+    # 作用：让「轻量分类任务单独一档」这类优化**默认不改变任何既有行为**——
+    # 不配新环境变量就等于主模型，配了就自动分档。
+    primary_role: str = "research"
     fixture: FixtureConfig
 
 

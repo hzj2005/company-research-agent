@@ -49,6 +49,10 @@ def store() -> Any:
 
     try:
         yield asyncio.run(_make())
+    except Exception as exc:  # noqa: BLE001
+        # 配了 DSN 但 Docker/Postgres 没起来（如 Docker Desktop 关闭）→ 跳过，
+        # 而不是让整个测试文件报 ERROR。环境缺失不是代码问题。
+        pytest.skip(f"Postgres 不可用（Docker 可能没启动）：{type(exc).__name__}: {exc}")
     finally:
         job_store = getattr(store, "_job_store", None)
         if job_store is not None:
