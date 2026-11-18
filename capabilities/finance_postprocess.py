@@ -253,3 +253,80 @@ def fact_for(entry: dict[str, Any], facts: Iterable[Fact]) -> Fact:
             return fact
     # 理论上不会发生；保底构造一条同源 Fact，仍指向真实 URL
     return Fact(claim=entry["claim"], source_url=entry["source_url"], confidence=0.0)  # type: ignore[arg-type]
+
+
+# ---------- 单位换算校正（2026-11-18 真实报告实测） ----------
+#
+# 实测两份 live 报告都把 `$330 billion` 写成了「330 亿美元」（差 10 倍）：
+# 抽取要求 claim 用中文，模型又只翻译数字不换算量级。提示词加了换算规则后
+# 「330 → 3300」对了，但同一次运行里「$550 billion → 550 亿」还是漏了——
+# 算术不能指望模型，这里用原文做确定性校正。
+
+
+def extract_amount(claim: str) -> str | None:
+    """取 claim 里第一个金额（美元/人民币都算）。"""
+    return _extract_amount(claim)
+
+
+def amount_in_source(amount: str, source_text: str) -> bool:
+    """金额是否被原文支持（字面或跨语言数值等价）。"""
+    return _money_in_source(amount, source_text)
+
+
+def _cn_display(value: float) -> str:
+    """把美元数值写成中文量级，保留 1 位小数、去掉多余的 .0。
+
+    量级按「够一个单位才升一级」选：5500 亿美元不写成 0.55 万亿美元。
+    """
+    for unit, scale in (("万亿美元", 1e12), ("亿美元", 1e8), ("万美元", 1e4)):
+        if abs(value) >= scale:
+            number = round(value / scale, 2)
+            text = f"{number:.2f}".rstrip("0").rstrip(".")
+            return f"{text} {unit}"
+    text = f"{round(value, 2):.2f}".rstrip("0").rstrip(".")
+    return f"{text} 美元"
+
+
+_UNIT_SLIP_RATIOS = (10.0, 100.0, 1000.0)
+
+
+def fix_amount_unit(claim: str, source_text: str) -> str | None:
+    """把量级写错的金额按原文改正，返回改正后的 claim；改不了返回 None。
+
+    只认「数字相同、量级差整十/百/千倍、原文恰好一个候选」的强信号：
+    `550 亿美元` + 原文 `$550 billion` → `5500 亿美元`。
+    多候选或倍数不规整（可能是另一个数字）一律不动，交给调用方丢弃。
+    """
+    amount = _extract_amount(claim)
+    if not amount or _money_in_source(amount, source_text):
+        return None
+    matched = _CN_MONEY.fullmatch(amount.strip())
+    if not matched:
+        return None
+    try:
+        digits = float(matched.group(1).replace(",", ""))
+    except ValueError:
+        return None
+    if digits <= 0:
+        return None
+
+    candidates: list[float] = []
+    for m in _EN_MONEY.finditer(source_text):
+        try:
+            number = float(m.group(1).replace(",", ""))
+            scale = _EN_UNIT.get((m.group(2) or "").lower(), 1.0)
+        except (ValueError, KeyError):
+            continue
+        if abs(number - digits) > max(digits * 0.005, 0.01):
+            continue  # 数字对不上，不是同一个数
+        value = number * scale
+        current = _money_values(amount)
+        if current and value > current[0]:
+            ratio = value / current[0]
+            if any(abs(ratio - r) <= 1e-6 for r in _UNIT_SLIP_RATIOS):
+                candidates.append(value)
+
+    values = sorted(set(round(v, 2) for v in candidates))
+    if len(values) != 1:
+        return None
+    return claim.replace(amount, _cn_display(values[0]), 1)
