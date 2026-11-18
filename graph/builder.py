@@ -1,8 +1,12 @@
-"""R8 主图：6 节点（grounding → route → research → briefing，+可选 human_review）。
+"""R8 主图：6 节点（grounding → route → research → history → briefing，+可选 human_review）。
 
    START → grounding → route ─┬─(要追问)─────────────────→ briefing → END
-                              └─(正常)→ [research 编排子图] → briefing → END
+                              └─(正常)→ [research 编排子图] → history → briefing → END
                                                         （+可选 human_review）
+
+R9 新增 `history`：把「上次结论」作为对照块挂到本次报告旁边。
+- 只有 state.history_enabled 为真时才动作，否则是彻底的空操作（报告逐字不变）；
+- 历史**不进 facts、不进 References、不占 [n] 编号**，只是报告里的一个引用块。
 
 R8 新增 `route`：把用户一句话翻译成「公司 + 选中栏目 + 是否追问」。
 - 正常路径：`requested_sections` 决定派发哪些子图、报告渲染哪几段；
