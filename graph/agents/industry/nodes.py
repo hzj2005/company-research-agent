@@ -79,9 +79,10 @@ def make_competitor_fetch_node(section: str, document_tool: Any) -> Any:
         if not candidates:
             return {}
 
-        queries = [
-            f"{c['name']} pricing features positioning" for c in candidates
-        ]
+        profile = _query_profile(state)
+        queries = competitor_queries([c["name"] for c in candidates], profile)
+        if not queries:
+            return {}
         raw = await document_tool.ainvoke(
             {
                 "company": state["company"],
@@ -98,7 +99,7 @@ def make_competitor_fetch_node(section: str, document_tool: Any) -> Any:
             "notes": [
                 *(state.get("notes") or []),
                 {"node": "competitor_fetch", "section": section,
-                 "queries": len(queries), "docs": len(new_docs)},
+                 "queries": len(queries), "docs": len(new_docs), "profile": profile},
             ],
         }
 
@@ -108,3 +109,40 @@ def make_competitor_fetch_node(section: str, document_tool: Any) -> Any:
 def route_after_scan(state: dict[str, Any]) -> str:
     """有名单才补检索；没有就直接进矩阵。"""
     return "fetch" if state.get("competitor_candidates") else "matrix"
+
+
+# 竞品 query 的口径取决于这个行业怎么竞争，不能一套模板通吃。
+# 2026-11-18 实测：拿 SaaS 模板（pricing features positioning）去查腾讯/百度，
+# 回来的全是腾讯云/百度云的 VPS 价目表和 SEO 指南——花了 6 credits 一条可用的都没有。
+_PLATFORM_HINTS = (
+    "广告", "电商", "短视频", "直播", "社交", "游戏", "搜索", "内容",
+    "用户规模", "dau", "mau", "market share",
+)
+_SAAS_HINTS = (
+    "订阅", "saas", "seat", "工作区", "workspace", "模板", "协作",
+    "笔记", "文档", "pricing", "免费版", "付费版",
+)
+
+
+def _query_profile(state: dict[str, Any]) -> str:
+    """看这一栏的事实更像平台型还是订阅型，决定竞品查什么。"""
+    text = " ".join(str(f.get("claim") or "") for f in (state.get("facts") or [])).lower()
+    platform = sum(text.count(word) for word in _PLATFORM_HINTS)
+    saas = sum(text.count(word) for word in _SAAS_HINTS)
+    return "saas" if saas > platform else "platform"
+
+
+def competitor_queries(names: list[str], profile: str) -> list[str]:
+    """按行业口径拼竞品 query；名字里的「等/这类」后缀先切掉。"""
+    suffix = (
+        "pricing features positioning"
+        if profile == "saas"
+        else "market share revenue users competition"
+    )
+    queries: list[str] = []
+    for raw in names:
+        name = str(raw).split("等")[0].strip(" .,，。")
+        if len(name) < 2:
+            continue
+        queries.append(f"{name} {suffix}")
+    return queries

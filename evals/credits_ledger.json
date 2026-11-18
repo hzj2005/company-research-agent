@@ -94,5 +94,5 @@
       "note": "首轮 industry 查询命中缓存（0 credits），第二阶段竞品检索真实调用 3 次（腾讯/百度/阿里巴巴各 1 条，advanced=2）。金额修正生效：$574.8 billion → 5748 亿美元。同时暴露：矩阵产物在 postprocess 关闭时不渲染，但竞品检索到的文档仍进了 References（云定价噪声）。"
     }
   ],
-  "total_credits": 96
+  "total_credits": 102
 }

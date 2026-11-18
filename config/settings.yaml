@@ -85,8 +85,10 @@ features:
   conflict_annotation: ${FEATURES_CONFLICT_ANNOTATION:-true}  # S10 同栏目事实冲突标注（只在结构化路径生效）
   # V2 多 Agent 改造开关：false = 旧的单一 analyst 节点（回滚路径）；true = 4 个专职栏目节点
   multi_agent: ${FEATURES_MULTI_AGENT:-false}
-  # V2 后处理开关：行业竞品识别/对比矩阵、新闻时效标注/事件去重。默认关，不影响报告文本与评测基线
-  postprocess: ${FEATURES_POSTPROCESS:-false}
+  # 栏目附加分析（融资时间线 / 竞品对照矩阵 / 多来源事件）是否渲染进报告。
+  # 2026-11-18 改默认 true：之前默认关，两阶段检索花了额度抓回竞品文档，
+  # 矩阵却不渲染，用户只看到正文 + 一堆没被引用的来源，等于白花钱。
+  postprocess: ${FEATURES_POSTPROCESS:-true}
 
 report:
   # 报告结构保持与原版一致，便于做前后对比

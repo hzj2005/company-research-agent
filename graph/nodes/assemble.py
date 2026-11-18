@@ -91,6 +91,29 @@ def _render_analysis(
             )
             lines.append(f"> 竞品识别：{names}")
         matrix = analysis.get("comparison_matrix") or {}
+        # 维度 × 主体的事实对照（原文搬运，不判断强弱）。只有一格不成对比，
+        # 至少要两个主体才渲染——这也是 R7 做了两阶段检索的意义所在。
+        by_dimension: dict[str, list[dict[str, Any]]] = {}
+        for cell in matrix.get("cells") or []:
+            dimension = str(cell.get("dimension") or "")
+            if dimension:
+                by_dimension.setdefault(dimension, []).append(cell)
+        painted = 0
+        for dimension, group in by_dimension.items():
+            # 「对比」得真有差别：同一句话同时提到两个竞品时，会变成两行一模一样
+            # 的文字（实测「直接竞品包括 Obsidian 与 Coda」），那不叫对比，跳过。
+            distinct = {str(cell.get("text") or "").strip() for cell in group}
+            if len(group) < 2 or len(distinct) < 2 or painted >= 3:
+                continue
+            parts = []
+            for cell in group[:3]:
+                text = str(cell.get("text") or "").strip()
+                if len(text) > 60:
+                    text = text[:60] + "…"
+                cite = _cite([str(cell.get("source_url") or "")], norm_index)
+                parts.append(f"{cell.get('company')}：{text} {cite}".strip())
+            lines.append(f"> 对比（{dimension}）：{'；'.join(parts)}")
+            painted += 1
         if matrix.get("missing"):
             lines.append(
                 f"> 对比矩阵尚有 {len(matrix['missing'])} 个格子缺少公开信息，"

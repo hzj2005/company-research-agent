@@ -1,7 +1,7 @@
 """S5 验收：行业/新闻后处理层。
 
 验证：
-1. 默认关闭——报告文本与 briefings 结构完全不受影响（基线不漂移）；
+1. 默认开启——栏目附加分析（时间线/竞品对照）进报告；关掉时报告文本不受影响；
 2. 竞品识别只认词表、归一化分层、带 evidence；不认识的合同名不会被编成竞品；
 3. 对比矩阵每格带 source_url，无依据记 missing，不生成推断结论；
 4. 新闻时效标注（推断日期）+ 事件去重（多来源客观计数）；
@@ -33,15 +33,25 @@ def _fact(claim: str, url: str = "https://e.org/a") -> Fact:
 
 # ----------------------------------------------------------- 默认关闭 ---
 
-def test_postprocess_off_by_default() -> None:
-    assert get_settings().features.postprocess is False
+def test_postprocess_on_by_default() -> None:
+    """2026-11-18 改默认 true：两阶段检索花了额度，矩阵却渲染不出来等于白花。"""
+    assert get_settings().features.postprocess is True
 
 
-def test_default_run_has_empty_postprocess() -> None:
+def test_default_run_fills_postprocess() -> None:
     s = get_settings()
     with tempfile.TemporaryDirectory() as td:
         state, _ = asyncio.run(run_research("Notion", s, Path(td) / "p.db"))
+    assert set(state.get("postprocess") or {}) >= {"industry", "news"}
+
+
+def test_postprocess_off_keeps_report_text_clean() -> None:
+    """显式关掉时，报告里不该出现任何分析行（A/B 仍要能关）。"""
+    s = apply_overrides(get_settings(), {"features.postprocess": False})
+    with tempfile.TemporaryDirectory() as td:
+        state, _ = asyncio.run(run_research("Notion", s, Path(td) / "p.db"))
     assert state.get("postprocess") == {}
+    assert "竞品识别" not in state["report"]
 
 
 # --------------------------------------------------------- 竞品识别 ---

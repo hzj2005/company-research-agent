@@ -87,11 +87,42 @@ _COMPETITOR_PATTERNS = (
 )
 # 从抽到的片段里切出候选名：大写开头的英文词，或 2-6 字中文专名
 _NAME_TOKEN = re.compile(r"[A-Z][A-Za-z0-9.]{1,20}|[\u4e00-\u9fa5]{2,6}")
+# 名单是先按分隔符切开，再逐个取名字。不切的话「阿里巴巴等本土互联网巨头」
+# 会被当成一个 6 字名字（实测 2026-11-18：query 里出现了「阿里巴巴等本」）。
+_NAME_SPLIT = re.compile(r"[、,，/;；]|以及|和|与|及")
+_NAME_HEAD = re.compile(r"[A-Z][A-Za-z0-9.&]{1,20}|[\u4e00-\u9fa5]{2,6}")
+# 「等/这类」之后是描述，不是名字
+_NAME_TAILS = ("等", "这类", "之类", "之流", "在内")
+# 名字里带这些词说明抽到的是描述性短语，不是专名
+_GENERIC_WORDS = (
+    "巨头", "公司", "平台", "集团", "厂商", "企业", "玩家", "互联网",
+    "行业", "领域", "市场", "生态", "产品", "服务", "软件", "工具",
+)
 # 通用词黑名单：抽到这些说明句式里的不是真名字
 _STOP_NAMES = frozenset({
     "竞品", "对手", "工具", "产品", "公司", "同类", "其他", "以下", "包括",
     "直接", "主要", "间接", "以及", "多家", "市场", "生态", "模板", "协作",
 })
+
+
+def _clean_candidate(segment: str) -> str:
+    """从一个分隔片段里取出名字；取不出或像描述就返回空串。"""
+    piece = segment.strip(" .,，。；;:：")
+    for marker in _NAME_TAILS:
+        cut = piece.find(marker)
+        if cut > 0:
+            piece = piece[:cut]
+            break
+    matched = _NAME_HEAD.match(piece)
+    if not matched:
+        return ""
+    token = matched.group(0).strip(".,")
+    if len(token) < 2 or token in _STOP_NAMES:
+        return ""
+    if any(word in token for word in _GENERIC_WORDS):
+        return ""
+    return token
+
 
 
 def _names_from_phrase(facts: Iterable[Fact]) -> dict[str, str]:
@@ -100,9 +131,9 @@ def _names_from_phrase(facts: Iterable[Fact]) -> dict[str, str]:
     for fact in facts:
         for pattern in _COMPETITOR_PATTERNS:
             for match in pattern.finditer(fact.claim):
-                for token in _NAME_TOKEN.findall(match.group(1)):
-                    clean = token.strip(".,")
-                    if clean in _STOP_NAMES or len(clean) < 2:
+                for segment in _NAME_SPLIT.split(match.group(1)):
+                    clean = _clean_candidate(segment)
+                    if not clean:
                         continue
                     # 词表里有归一名就用它，否则保留原文抽取的词
                     canonical = _COMPETITOR_ALIASES.get(clean.lower(), (clean, "direct"))[0]

@@ -130,10 +130,11 @@ def test_report_text_unchanged_with_financial_postprocess() -> None:
     （融资时间线等），但正文事实与引用编号必须逐字不变——基线漂移的实质
     是"事实被改变"，不是"多了一行标注"。
     """
-    s = get_settings()
-    on = apply_overrides(s, {"features.postprocess": True})
+    # 默认已是 true（2026-11-18 起），"关"要显式传，别拿默认值当对照组
+    off = apply_overrides(get_settings(), {"features.postprocess": False})
+    on = apply_overrides(get_settings(), {"features.postprocess": True})
     with tempfile.TemporaryDirectory() as td1, tempfile.TemporaryDirectory() as td2:
-        st_off, _ = asyncio.run(run_research("Notion", s, Path(td1) / "b.db"))
+        st_off, _ = asyncio.run(run_research("Notion", off, Path(td1) / "b.db"))
         st_on, _ = asyncio.run(run_research("Notion", on, Path(td2) / "c.db"))
 
     def bullets_and_refs(text: str) -> tuple[list[str], list[str]]:

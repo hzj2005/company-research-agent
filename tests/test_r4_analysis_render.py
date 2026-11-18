@@ -34,8 +34,7 @@ _SECTION = {
 
 
 def test_postprocess_off_no_analysis_lines() -> None:
-    s = get_settings()
-    assert s.features.postprocess is False
+    s = apply_overrides(get_settings(), {"features.postprocess": False})
     report, _ = assemble_report("X", [_SECTION], s)
     assert "融资时间线" not in report
     assert not [ln for ln in report.splitlines() if "融资时间线" in ln]
