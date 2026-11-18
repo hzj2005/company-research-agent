@@ -166,6 +166,31 @@ maps to a reference); fact *correctness* did not. Full numbers and honest bounda
 
 Model provider for live mode is Alibaba Cloud DashScope via its OpenAI-compatible endpoint (`LLM_PROVIDER=dashscope`, `LLM_MODEL=qwen-plus`, `LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1`). Keys stay in OS user variables and are mapped into the process only when a live run is explicitly invoked; see `.env.example`.
 
+### Model tiers and retry behaviour (2026-11-18)
+
+**Tiers.** `config/settings.yaml` maps *roles* to models, not call sites to models:
+
+| role | used by | default |
+|---|---|---|
+| `research` | fact extraction, analysis | `LLM_MODEL` |
+| `briefing` | report writing, **entity-ownership filtering** | `LLM_MODEL` |
+| `router` | intent routing (company + which sections) | `LLM_MODEL_ROUTER`, **empty → falls back to `primary_role`** |
+
+Leaving `LLM_MODEL_ROUTER` unset changes nothing; setting it (e.g. `qwen-flash`) routes only the
+intent classifier to a cheaper model. Measured on the 19-case routing suite: `qwen-flash` scored
+**19/19, accuracy 1.000**, identical to the primary model.
+
+Entity-ownership filtering deliberately **stays on the primary model**: with a cheaper tier it
+classified a genuinely related announcement as `different` and dropped 2 real facts (5 facts / 2
+sources → 3 facts / 1 source). A wrong `different` verdict costs facts, so that tier is not touched.
+
+**Retry.** `capabilities/retry.py` classifies failures instead of blanket-retrying:
+rate-limit (429) / timeout / connection / 5xx are retried with 1s → 3s backoff; authentication,
+invalid input and validation errors are raised immediately; **anything unrecognised is treated as
+non-retryable** so a deterministic failure never multiplies into N extra calls. Wired into the
+router, the entity filter and structured extraction — after a real 429 the run degraded to the
+rule-based extractor and finished instead of aborting.
+
 ## Prerequisites
 
 The reworked graph and all entry points need **no API key** in `fixture` mode.
