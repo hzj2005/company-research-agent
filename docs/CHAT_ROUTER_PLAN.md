@@ -263,3 +263,34 @@
   真正有信息量的是市场规模/增速这类维度。
 - 竞品候选仍靠词表+句式，可能抽到目标公司自己的产品（今日头条/西瓜视频），
   第二轮等于搜了自己；这次只是被 query 口径救了回来。
+
+### P8 历史快照 + 分栏历史工具（已完成 2026-11-18）
+
+用户需求：「记录历史查询数据；用户查询时先问要不要展示历史；要的话展示上一次的历史」。
+用户方案：四个业务的历史查询各封装成一个工具。用户拍板：**四工具 + Postgres 存储 +
+只展示上次结论 + 同公司同栏目 30 天内才问 + 工具由确定性节点调用 + 历史只做对照参考**。
+
+实现：
+
+- **存储**：`persistence/history_store.py`（`section_snapshots` 表：job_id / company /
+  company_key / section / as_of / payload）。`company_key` 做公司名归一化
+  （字节跳动 = 字节跳动有限公司 = ByteDance Inc.），否则「明明查过却说没有历史」。
+  另有内存实现（无 Postgres 时的兜底，重启即丢，如实说明）。
+- **回填**：新表上线时老的 29 份报告只有整篇文本，用
+  `persistence/backfill_history.py` 按 `## 标题` 切段回填 60 条快照；
+  `as_of` 用**那次调研的时间**（不是回填时间），`[n]` 编号换回当时的 URL。
+- **四个工具**：`graph/agents/history_tools.py` 的 `history_company` / `history_industry` /
+  `history_financial` / `history_news`。**公司在构造时绑定**（模型不能查别家），
+  可传 `as_of` 查更早那次。
+- **提问**：`/chat` 路由判定后查快照 → 命中则返回 `history_offer`（**不建任务、不花额度**），
+  用户选「看上次结论」→ 直接返回上次结论；选「重新调研」→ 正常跑，并带上历史对照。
+- **对照渲染**：主图新增 `history` 节点（research 之后、briefing 之前），
+  只有 `history_enabled` 时才动作；历史以 `> 历史对照（as_of …）` 引用块出现，
+  **不进 facts、不进 References、不占 `[n]`** → 评测口径零变化。
+
+实测（fixture + Postgres）：`2026-11-16 12:02 查过 Notion 的财务融资，要看上次的结论吗？`
+→ 返回 2 条上次结论（含原来源 URL）→ 选「重新调研」→ 报告末尾出现历史对照块，
+本次 References 未被历史来源污染。
+
+验证：新增 20 条测试（策略/工具/节点/渲染/接口 + 3 条 Postgres 真库集成）；
+**683 passed**；评测 gate PASS、无回归。

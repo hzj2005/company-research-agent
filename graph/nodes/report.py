@@ -241,7 +241,10 @@ def make_briefing_node(
                 sec["conflicts"] = []
                 sec["references"] = {}  # 全拒答时不得留孤儿引用
 
-        report, briefings = assemble_report(state["company"], sections, settings)
+        report, briefings = assemble_report(
+            state["company"], sections, settings,
+            history_context=state.get("history_context") or None,
+        )
 
         # 兼容旧断言：briefing note 最后一条，带 referenced 计数
         all_urls = {

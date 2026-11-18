@@ -128,6 +128,12 @@ class ResearchState(InputState):
     clarify: Annotated[dict[str, Any], replace_mapping]
     route_locked: bool
 
+    # R8-P9 历史：是否把「上次结论」作为对照附进报告；历史上下文本身。
+    # 历史**不进 facts**：它不参与引用编号、不进 References，只在报告里以
+    # 「历史对照（as_of）」引用块出现，所以单独放一个字段。
+    history_enabled: bool
+    history_context: Annotated[dict[str, dict[str, Any]], replace_mapping]
+
     degraded: bool
     degraded_sections: Annotated[list[str], append_unique]
     review_notes: Annotated[list[dict[str, Any]], append_notes]
@@ -163,6 +169,8 @@ def initial_state(company: str, **kwargs: Any) -> dict[str, Any]:
         "route_meta": {},
         "clarify": {},
         "route_locked": False,
+        "history_enabled": False,
+        "history_context": {},
         "degraded": False,
         "degraded_sections": [],
         "review_notes": [],

@@ -22,13 +22,25 @@ const NODE_LABELS: Record<string, string> = {
   human_review: '等待人工复核',
 };
 
-type ClarifyOption = { key: string; label: string };
+type ClarifyOption = { key: string; label: string; choice?: string };
+
+type HistoryItem = {
+  section: string;
+  label?: string;
+  as_of?: string;
+  job_id?: string;
+  company?: string;
+  facts?: { claim: string; source_url?: string }[];
+  fact_count?: number;
+  excerpt?: string;
+};
 
 type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text?: string;
   report?: string;
+  history?: HistoryItem[];
   company?: string;
   sections?: string[];
   options?: ClarifyOption[];
@@ -104,9 +116,9 @@ const ChatPanel = ({ blocked }: ChatPanelProps) => {
     };
   };
 
-  const send = async (raw: string) => {
+  const send = async (raw: string, choice?: string) => {
     const text = raw.trim();
-    if (!text || busy || blocked) return;
+    if ((!text && !choice) || busy || blocked) return;
 
     const assistantId = `a-${Date.now()}`;
     setMessages((prev) => [
@@ -121,11 +133,31 @@ const ChatPanel = ({ blocked }: ChatPanelProps) => {
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, thread_id: threadId }),
+        body: JSON.stringify({ message: text || '继续', thread_id: threadId, choice }),
       });
       if (!response.ok) throw new Error(`请求失败（HTTP ${response.status}）`);
       const data = await response.json();
       if (data.thread_id) setThreadId(data.thread_id);
+
+      if (data.type === 'history_offer') {
+        patch(assistantId, {
+          text: data.question || '上次查过这家公司，要看上次的结论吗？',
+          options: data.options ?? [],
+          status: 'done',
+        });
+        setBusy(false);
+        return;
+      }
+
+      if (data.type === 'history') {
+        patch(assistantId, {
+          text: undefined,
+          history: data.history ?? [],
+          status: 'done',
+        });
+        setBusy(false);
+        return;
+      }
 
       if (data.type === 'clarify') {
         patch(assistantId, {
@@ -193,11 +225,40 @@ const ChatPanel = ({ blocked }: ChatPanelProps) => {
                         key={option.key}
                         type="button"
                         disabled={busy}
-                        onClick={() => void send(option.key === 'all' ? '全都要' : option.label)}
+                        onClick={() =>
+                          void send(
+                            option.choice ?? (option.key === 'all' ? '全都要' : option.label),
+                            option.choice,
+                          )
+                        }
                         className="rounded-full border border-[#BFD5FF] bg-white px-3 py-1 text-xs text-[#1F5FCC] transition hover:bg-[#EAF1FE] disabled:opacity-50"
                       >
                         {option.label}
                       </button>
+                    ))}
+                  </div>
+                )}
+
+                {message.history && message.history.length > 0 && (
+                  <div className="mt-1 space-y-3">
+                    {message.history.map((item) => (
+                      <div
+                        key={`${item.section}-${item.as_of}`}
+                        className="rounded-[10px] bg-[#F6F8FB] px-3 py-2 text-xs leading-relaxed text-slate-700"
+                      >
+                        <div className="mb-1 font-medium text-slate-500">
+                          上次「{item.label ?? item.section}」结论
+                          {item.as_of ? ` · ${item.as_of.slice(0, 16).replace('T', ' ')}` : ''}
+                        </div>
+                        <ul className="list-disc pl-4">
+                          {(item.facts ?? []).slice(0, 5).map((fact, index) => (
+                            <li key={index}>{fact.claim}</li>
+                          ))}
+                        </ul>
+                        {(item.facts ?? []).length === 0 && (
+                          <div>（这次没有留下可展示的结论）</div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 )}

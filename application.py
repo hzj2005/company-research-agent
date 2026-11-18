@@ -37,9 +37,18 @@ from config.loader import (
     resolve_postgres_dsn,
 )
 from graph.builder import build_graph
+from graph.agents.history_tools import summarize_history_hit
 from graph.nodes.router import decide_route
 from graph.state import initial_state
 from persistence.checkpointer import CheckpointSession
+from persistence.history_store import (
+    DEFAULT_HISTORY_DAYS,
+    HistoryStore,
+    MemoryHistoryStore,
+    PostgresHistoryStore,
+    normalize_company_key,
+    slice_report_sections,
+)
 from persistence.job_store import PostgresJobStore, missing_tables
 from backend.services.pdf_service import PDFService
 from backend.classes.state import EventQueue, job_status
@@ -60,6 +69,10 @@ logger.addHandler(console_handler)
 # S12.2：任务台账后端。None = 用进程内 job_status（测试/离线默认）。
 job_store: PostgresJobStore | None = None
 
+# R8-P9：历史快照存储（分栏结论）。优先复用台账的连接池；没有台账就退回
+# 进程内内存（重启即丢，如实说明，不假装历史还在）。
+history_store: HistoryStore | None = None
+
 # HITL review 续跑用的 checkpoint 路径注入点。默认 None = 走 settings 配置
 # （sqlite 落到 data/checkpoints.db 或 postgres）；测试用它把存档钉在临时目录，
 # 与 process_research 的 db_path 对称，避免污染项目 data/。
@@ -69,7 +82,7 @@ review_db_path: str | None = None
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """按 JOB_STORE 决定台账落库还是落内存；退出时关池子，别把连接挂在那。"""
-    global job_store
+    global job_store, history_store
     settings = get_settings()
     if settings.app.job_store == "postgres":
         try:
@@ -105,12 +118,25 @@ async def lifespan(_app: FastAPI):
             job_store = None
     else:
         logger.info("任务台账：进程内内存（默认；设 JOB_STORE=postgres 可落库）")
+    # 历史快照存储：有台账连接池就共用它（不再开第二个池），否则退回内存。
+    if job_store is not None:
+        history_store = PostgresHistoryStore(job_store.pool)
+        try:
+            await history_store.setup_schema()
+        except Exception as exc:  # noqa: BLE001 —— 表没建不该拦住启动
+            logger.warning("历史表不可用（历史功能按空处理）：%s", exc)
+            history_store = MemoryHistoryStore()
+    else:
+        history_store = MemoryHistoryStore()
+        logger.info("历史快照：进程内内存（重启即丢；设 JOB_STORE=postgres 可落库）")
+
     try:
         yield
     finally:
         if job_store is not None:
             await job_store.close()
             job_store = None
+        history_store = None
 
 
 app = FastAPI(title="Tavily Company Research API", lifespan=lifespan)
@@ -140,6 +166,8 @@ class ResearchRequest(BaseModel):
     company: str = Field(min_length=1)
     message: str | None = None
     sections: list[str] | None = None
+    # R8-P9：是否把「上次结论」作为对照附进报告（用户选择「重新调研」后才为真）
+    history: bool = False
     company_url: str | None = None
     industry: str | None = None
     hq_location: str | None = None
@@ -161,10 +189,15 @@ class ResearchRequest(BaseModel):
         return cleaned
 
 class ChatRequest(BaseModel):
-    """对话入口：一句话 + 可选会话 id（不传就新开一个会话）。"""
+    """对话入口：一句话 + 可选会话 id（不传就新开一个会话）。
+
+    `choice` 是「历史追问」选项的回复（`show_history` / `refresh`）。
+    用结构化字段而不是让前端拼魔法字符串：选项语义变了不用改前端文案。
+    """
 
     message: str = Field(min_length=1)
     thread_id: str | None = None
+    choice: str | None = None
 
     @field_validator("message")
     @classmethod
@@ -246,12 +279,14 @@ _chat_sessions: dict[str, dict[str, Any]] = {}
 
 @app.post("/chat")
 async def chat(data: ChatRequest):
-    """对话入口：判公司与栏目 → 只跑选中的子图；判不清就追问。
+    """对话入口：判公司与栏目 → 命中历史就先问 → 只跑选中的子图。
 
-    三条硬约定：
+    四条硬约定：
     1. 追问**不建任务**，不花检索额度；
-    2. 判定完把 `route_locked` 传给图，图里不再重复调一次模型；
-    3. 多轮继承：本句没说公司时用会话里上一家的，用户可以说「那新闻呢」。
+    2. 有历史（30 天内、同公司、所选栏目命中）→ 先返回 `history_offer` 问用户
+       要不要看上次结论，**同样不建任务**；
+    3. 判定完把 `route_locked` 传给图，图里不再重复调一次模型；
+    4. 多轮继承：本句没说公司时用会话里上一家的，用户可以说「那新闻呢」。
     """
     try:
         settings = get_settings()
@@ -259,6 +294,30 @@ async def chat(data: ChatRequest):
         session = _chat_sessions.setdefault(
             session_id, {"company": "", "last_sections": [], "turns": 0}
         )
+        choice = (data.choice or "").strip()
+
+        # ① 用户回复「历史追问」的选项
+        pending_refresh: dict[str, Any] = {}
+        if choice:
+            pending = session.get("history_offer") or {}
+            if choice == "show_history":
+                session["history_offer"] = {}
+                return JSONResponse(content={
+                    "type": "history",
+                    "thread_id": session_id,
+                    "company": pending.get("company"),
+                    "history": pending.get("items") or [],
+                })
+            if choice == "refresh":
+                # refresh：继续跑，并把历史作为对照附进报告。
+                # 公司与栏目沿用刚才那次 offer（用户点的就是那一组），
+                # 不重新路由——「重新调研」这句话本身没有公司名。
+                session["history_enabled"] = True
+                session["history_offer"] = {}
+                pending_refresh = {
+                    "company": pending.get("company") or session.get("company") or "",
+                    "sections": list(pending.get("sections") or []),
+                }
 
         decision = await decide_route(data.message, session.get("company", ""), settings)
         company = (decision.get("company") or session.get("company") or "").strip()
@@ -271,7 +330,7 @@ async def chat(data: ChatRequest):
 
         route_meta = {"source": decision.get("source"), "reason": decision.get("reason")}
 
-        if decision["need_clarify"] or not company:
+        if (decision["need_clarify"] or not company) and not pending_refresh:
             return JSONResponse(content={
                 "type": "clarify",
                 "thread_id": session_id,
@@ -286,6 +345,12 @@ async def chat(data: ChatRequest):
             s for s in (decision.get("sections") or [])
             if s in settings.graph.sections
         ]
+        if pending_refresh:
+            company = pending_refresh["company"] or company
+            sections = [
+                s for s in pending_refresh["sections"] if s in settings.graph.sections
+            ] or sections
+            session["company"] = company
         if not sections:
             return JSONResponse(content={
                 "type": "clarify",
@@ -297,8 +362,44 @@ async def chat(data: ChatRequest):
                 "route": route_meta,
             })
 
+        # ② 有历史就先问用户要不要看上次结论（不建任务、不花额度）
+        if not session.get("history_enabled"):
+            hits = await _find_history(company, sections)
+            if hits:
+                items = [summarize_history_hit(hit) for hit in hits.values()]
+                session["history_offer"] = {
+                    "company": company, "items": items, "sections": sections,
+                }
+                labels = "、".join(
+                    item.get("label") or item.get("section") or "" for item in items
+                )
+                latest = max(
+                    (str(item.get("as_of") or "")[:16].replace("T", " ") for item in items),
+                    default="",
+                )
+                return JSONResponse(content={
+                    "type": "history_offer",
+                    "thread_id": session_id,
+                    "company": company,
+                    "sections": sections,
+                    "question": (
+                        f"{latest} 查过 {company} 的{labels}，要看上次的结论吗？"
+                    ),
+                    "history": items,
+                    "options": [
+                        {"key": "show_history", "label": "看上次结论", "choice": "show_history"},
+                        {"key": "refresh", "label": "重新调研", "choice": "refresh"},
+                    ],
+                    "route": route_meta,
+                })
+        session["history_offer"] = {}
+
+        # ③ 正常受理：只跑选中的栏目；历史对照由图内 history 节点处理
         request = ResearchRequest(
-            company=company, message=data.message, sections=sections
+            company=company,
+            message=data.message,
+            sections=sections,
+            history=bool(session.get("history_enabled")),
         )
         job_id = str(uuid.uuid4())
         checkpoint_thread = build_thread_id(f"{company}:{job_id}", settings=settings)
@@ -313,12 +414,58 @@ async def chat(data: ChatRequest):
             "job_id": job_id,
             "company": company,
             "sections": sections,
+            "history": bool(session.get("history_enabled")),
             "route": route_meta,
             "stream": f"/research/{job_id}/stream",
         })
     except Exception as e:
         logger.error("Error in /chat: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+
+async def _find_history(company: str, sections: list[str]) -> dict[str, dict[str, Any]]:
+    """查这家公司在窗口内有没有这些栏目的历史快照（查不到就当没有）。"""
+    if history_store is None:
+        return {}
+    try:
+        return await history_store.find_sections(
+            company_key=normalize_company_key(company),
+            sections=sections,
+            within_days=DEFAULT_HISTORY_DAYS,
+        )
+    except Exception as exc:  # noqa: BLE001 —— 历史失败不该挡住调研
+        logger.warning("历史查询失败（按没有历史处理）：%s", exc)
+        return {}
+
+
+async def _save_history_snapshots(
+    job_id: str, company: str, final_state: dict[str, Any], settings: Any
+) -> int:
+    """把本次的分栏结论存成历史快照（失败不影响主流程）。"""
+    if history_store is None:
+        return 0
+    try:
+        headings = dict(zip(settings.graph.sections, settings.report.headings))
+        excerpts = slice_report_sections(
+            str(final_state.get("report") or ""), headings
+        )
+        sections = []
+        for key in settings.graph.sections:
+            paragraph = final_state.get(f"{key}_paragraph") or {}
+            if paragraph:
+                sections.append(paragraph)
+        written = await history_store.save_sections(
+            job_id=job_id,
+            company=company,
+            sections=sections,
+            excerpts=excerpts,
+        )
+        if written:
+            logger.info("已存历史快照：%s（%d 个栏目）", company, written)
+        return written
+    except Exception as exc:  # noqa: BLE001 —— 历史写失败不该让任务算失败
+        logger.warning("历史快照写入失败（任务已完成）：%s", exc)
+        return 0
 
 
 async def process_research(job_id: str, data: ResearchRequest, db_path=None, thread_id: str | None = None):
@@ -349,7 +496,12 @@ async def process_research(job_id: str, data: ResearchRequest, db_path=None, thr
             CheckpointSession(settings=settings, path=db_path) as session,
         ):
             compiled = session.compile(
-                build_graph(settings, make_document_tool(settings), briefing_backend=backend)
+                build_graph(
+                    settings,
+                    make_document_tool(settings),
+                    briefing_backend=backend,
+                    history_store=history_store,
+                )
             )
             config = session.config_for(thread_id)
 
@@ -360,6 +512,7 @@ async def process_research(job_id: str, data: ResearchRequest, db_path=None, thr
                 user_message=(data.message or ""),
                 route_locked=bool(data.sections),
                 requested_sections=list(data.sections or []),
+                history_enabled=bool(data.history),
             )
 
             # astream(updates) 产出 {节点名: {字段: 值}}，直接映射为 current_step
@@ -444,6 +597,8 @@ async def process_research(job_id: str, data: ResearchRequest, db_path=None, thr
                     logger.warning("证据原文写台账失败（报告已成稿）：%s", exc)
                 await job_store.update_job(job_id, status="completed")
             
+            # R8-P9：把这次的**分栏结论**存成历史快照，下次同名公司可以回顾。
+            await _save_history_snapshots(job_id, data.company, final_state, settings)
             logger.info(f"Research completed successfully for {data.company}")
         else:
             logger.error(f"Research completed without report. State keys: {list(final_state.keys())}")

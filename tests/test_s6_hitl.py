@@ -17,7 +17,9 @@ from graph.builder import build_graph
 from graph.run import run_research
 
 # R8：主图 6 节点（消歧/判定/回退下沉子图；route 只做意图判定）
-BASE_NODES = {"grounding", "route", "research", "briefing"}
+# R8-P9：新增 history 节点（历史对照）。未开 history_enabled 时它是空操作，
+# 报告逐字不变——下面那条断言就是守这个的。
+BASE_NODES = {"grounding", "route", "research", "history", "briefing"}
 ABSTAIN = "该类信息未找到公开依据"
 
 

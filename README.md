@@ -40,12 +40,12 @@ React + Vite UI → POST /research → FastAPI application → Research graph
 
 The UI connects to the API with `VITE_API_URL` and receives incremental updates from `GET /research/{job_id}/stream`.
 
-### This fork — `graph/` (5-node main graph + four section subgraphs with distinct topologies)
+### This fork — `graph/` (6-node main graph + four section subgraphs with distinct topologies)
 
 ```text
-START → grounding → [orchestrator subgraph] → briefing → END
-                                                   ↑
-                                     (human_review when FEATURES_HUMAN_REVIEW)
+START → grounding → route → [orchestrator subgraph] → history → briefing → END
+                                    ↑                              ↑
+                                    (route ──(要追问)──────────────┘  (history: 历史对照，未开启时空操作)
 
 orchestrator subgraph:  START → orchestrator ──Send──→ company   ┐
                                               ──Send──→ industry  ├→ arbitrate → END
@@ -56,7 +56,7 @@ each section owns its OWN topology (not one template × 4):
   company    retrieve → guard → extract → judge → conflict → write
   financial  retrieve → guard → bind_subject → extract → verify_amount → judge → timeline → write
   news       retrieve → guard → filter_entity → extract → judge → freshness → write
-  industry   retrieve → guard → extract → judge → scan → fetch → extract2 → matrix → write
+  industry   retrieve → guard → extract → judge → scan → fetch → extract2 → verify_amount → matrix → write
   (judge sends the flow back to `retrieve` in all four; bounded by max_retry)
 ```
 
@@ -281,6 +281,7 @@ This exposes the API on port `8000` and the UI on port `5174`.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `POST` | `/research` | Start a research job; returns `job_id` immediately. Only `company` is consumed. |
+| `POST` | `/chat` | Conversational entry: one sentence → company + sections → runs only those subgraphs. Returns `clarify` / `history_offer` / `history` / `accepted`. |
 | `GET` | `/health`, `/api/health` | Liveness probe. |
 | `GET` | `/config` | `app_mode`, `requires_llm_key`, which credentials are configured. |
 | `GET` | `/models` | Upstream OpenRouter catalog (kept for compatibility; unused by this UI). |
@@ -313,6 +314,21 @@ Every finished job persists the report **and the original page text behind each 
 (`evidence` table). `GET /research/history?company=Meta` fuzzy-matches (`ilike`) past runs for that
 company and returns the report plus evidence, so the UI can show previous results first and only
 spend retrieval credits when you explicitly ask for a fresh query.
+
+**Per-section history snapshots (R8-P9).** On top of that, every finished run stores one snapshot
+per section (`section_snapshots` table: `company_key`, `section`, `as_of`, facts + the report slice).
+Company names are normalised (`字节跳动` / `字节跳动有限公司` / `ByteDance Inc.` → one key). When the
+chat entry finds a snapshot for the same company **and** the requested sections within 30 days, it
+answers with `history_offer` **before creating any job** — asking whether the user wants the previous
+result. The user can then pick:
+
+- `show_history` → the previous section conclusions are returned as-is (`as_of` + claims + source URLs),
+  no retrieval, no model call;
+- `refresh` → a fresh run starts, and the previous conclusions are attached as a
+  `> 历史对照（as_of …）` quote block.
+
+Historical conclusions are **second-hand**: they never enter `facts`, never enter `References`, and
+never take a `[n]` number, so `citation_traceability` and the evaluation baselines stay untouched.
 
 ### Human review (optional, off by default)
 

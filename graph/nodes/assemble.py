@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from config.loader import Settings
+from graph.nodes.router import SECTION_LABELS
 
 
 def _norm(url: Any) -> str:
@@ -144,10 +145,41 @@ def _render_analysis(
     return lines
 
 
+def _render_history(history_context: dict[str, dict[str, Any]] | None, key: str) -> str:
+    """「历史对照」引用块：上次结论（as_of）摘要。
+
+    不带 `[n]` 编号——历史来源不在本次 References 里；出现编号会让读者
+    点不到对应的来源，比不写编号更糟。
+    """
+    if not history_context:
+        return ""
+    hit = history_context.get(key)
+    if not hit:
+        return ""
+    facts = hit.get("facts") or []
+    claims = []
+    for fact in facts:
+        claim = str(fact.get("claim") or "").strip()
+        if not claim:
+            continue
+        claims.append(claim if len(claim) <= 40 else claim[:40] + "…")
+        if len(claims) >= 2:
+            break
+    if not claims:
+        return ""
+    label = hit.get("label") or SECTION_LABELS.get(key, key)
+    as_of = str(hit.get("as_of") or "")[:16].replace("T", " ")
+    return (
+        f"> 历史对照（{as_of} 的「{label}」结论，共 {len(facts)} 条，仅供参考）："
+        + "；".join(claims)
+    )
+
+
 def assemble_report(
     company: str,
     sections: list[dict[str, Any]],
     settings: Settings,
+    history_context: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, dict[str, Any]]]:
     """把四段栏目产物拼成完整报告。
 
@@ -160,6 +192,10 @@ def assemble_report(
         "conflicts": [str],              # 可选，冲突标注行
         "references": {url: {"title":..., "score":...}},  # 该栏目文档中选中的
       }
+
+    `history_context` 是「上次结论」对照块（{section: {as_of, facts, ...}}）。
+    历史是二手结论：**不进 facts、不进 References、不占 `[n]` 编号**，
+    只以引用块出现在栏目末尾，读者能看见「上次怎么说」，但不会把它当本次证据。
 
     返回 (report_text, briefings)。
     """
@@ -223,6 +259,9 @@ def assemble_report(
                 "facts": list(facts),
                 "conflicts": list(sec.get("conflicts", [])),
             }
+        history_line = _render_history(history_context, key)
+        if history_line:
+            lines.append(history_line)
         lines.append("")
 
     # ④ References（与正文同源）

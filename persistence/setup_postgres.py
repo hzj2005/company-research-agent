@@ -28,6 +28,13 @@ async def list_tables(dsn: str) -> list[str]:
         return [row["tablename"] for row in await cur.fetchall()]
 
 
+async def _history_count(history: "PostgresHistoryStore") -> int:
+    async with history.pool.connection() as conn:
+        cur = await conn.execute("select count(*) as n from section_snapshots")
+        row = await cur.fetchone()
+        return int(row["n"]) if row else 0
+
+
 async def setup(dsn: str) -> dict[str, object]:
     # 1) checkpoint 三张表由官方 saver 自己建，不手写 DDL
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -40,6 +47,12 @@ async def setup(dsn: str) -> dict[str, object]:
     try:
         await setup_schema(store)
         counts = await table_counts(store)
+        # 2b) R8-P9 历史快照表（分栏结论）
+        from persistence.history_store import PostgresHistoryStore
+
+        history = PostgresHistoryStore(store.pool)
+        await history.setup_schema()
+        counts["section_snapshots"] = await _history_count(history)
     finally:
         await store.close()
 

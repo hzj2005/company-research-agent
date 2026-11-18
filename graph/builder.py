@@ -26,11 +26,13 @@ from langgraph.graph import END, START, StateGraph
 from capabilities.briefing import BriefingBackend
 from config.loader import Settings
 from graph.nodes.collect import make_grounding_node
+from graph.nodes.history import make_history_node
 from graph.nodes.human_review import make_human_review_node
 from graph.nodes.report import make_briefing_node
 from graph.nodes.router import make_router_node
 from graph.orchestrator import build_orchestrator_subgraph
 from graph.state import ResearchState
+from persistence.history_store import HistoryStore
 
 
 def _after_route(state: dict[str, Any]) -> str:
@@ -43,8 +45,13 @@ def build_graph(
     document_tool: StructuredTool,
     *,
     briefing_backend: BriefingBackend | None = None,
+    history_store: HistoryStore | None = None,
 ) -> StateGraph:
-    """`briefing_backend` 由生产路径注入并负责关闭；不传时 briefing 自建。"""
+    """`briefing_backend` 由生产路径注入并负责关闭；不传时 briefing 自建。
+
+    `history_store` 只服务「历史对照」：不传（或 state 没开 history_enabled）
+    时 history 节点是空操作，既有路径逐字不变。
+    """
     builder = StateGraph(ResearchState)
     review_enabled = settings.features.human_review
 
@@ -56,6 +63,8 @@ def build_graph(
     builder.add_node("research", build_orchestrator_subgraph(settings, document_tool))
     if review_enabled:
         builder.add_node("human_review", make_human_review_node(settings))
+    # history = 历史对照：把「上次结论」挂到本次报告旁边（不进 facts）
+    builder.add_node("history", make_history_node(settings, store=history_store))
     # briefing = 拼装工：把四段落统一编号 + References 拼成报告
     builder.add_node("briefing", make_briefing_node(settings, backend=briefing_backend))
 
@@ -63,9 +72,10 @@ def build_graph(
     builder.add_edge("grounding", "route")
     # 要追问时不跑任何子图，直接到拼装层出追问话术（省额度，也避免空派发）
     builder.add_conditional_edges("route", _after_route, ["research", "briefing"])
-    builder.add_edge("research", "human_review" if review_enabled else "briefing")
+    builder.add_edge("research", "human_review" if review_enabled else "history")
     if review_enabled:
-        builder.add_edge("human_review", "briefing")
+        builder.add_edge("human_review", "history")
+    builder.add_edge("history", "briefing")
     builder.add_edge("briefing", END)
 
     return builder
