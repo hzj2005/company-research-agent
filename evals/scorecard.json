@@ -58,7 +58,7 @@
         "avg_retry_rounds": -1.0,
         "citation_traceability": 0.0,
         "cost_per_report": 0.0,
-        "fact_accuracy": -0.130435,
+        "fact_accuracy": -0.096774,
         "hallucination_rate": 0.0,
         "self_correction_success": -1.0
       },
@@ -66,7 +66,7 @@
       "status": "changed"
     }
   },
-  "code_sha256": "364781b460e4a8ba",
+  "code_sha256": "88096007f61d1890",
   "config": {
     "metric_direction": {
       "abstain_rate": "higher",
@@ -98,7 +98,7 @@
   "dataset": {
     "abstain_items": 1,
     "cases": 3,
-    "claim_items": 23,
+    "claim_items": 31,
     "meta": {
       "generated_by": "evals/build_golden.py",
       "provenance": "synthetic-fixture-derived",
@@ -112,9 +112,59 @@
     "llm": 0,
     "tavily": 0
   },
-  "inputs_sha256": "1c501bce49507310",
+  "inputs_sha256": "b8f8959bc32c01ea",
   "mode": "fixture",
   "provenance": "synthetic-fixture-derived",
+  "regression": {
+    "compared_groups": [
+      "baseline",
+      "fewer_results",
+      "free_text_output",
+      "no_human_review",
+      "no_inline_citations",
+      "self_correction_off"
+    ],
+    "compared_metrics": [
+      {
+        "after": 1.0,
+        "before": 1.0,
+        "delta": 0.0,
+        "metric": "fact_accuracy",
+        "regressed": false
+      },
+      {
+        "after": 1.0,
+        "before": 0.0,
+        "delta": 1.0,
+        "metric": "citation_traceability",
+        "regressed": false
+      },
+      {
+        "after": 1.0,
+        "before": 1.0,
+        "delta": 0.0,
+        "metric": "abstain_rate",
+        "regressed": false
+      },
+      {
+        "after": 0.0,
+        "before": 1.0,
+        "delta": -1.0,
+        "metric": "hallucination_rate",
+        "regressed": false
+      }
+    ],
+    "degraded_case_ids": [],
+    "passed": true,
+    "protected_metrics": [
+      "fact_accuracy",
+      "citation_traceability",
+      "abstain_rate",
+      "hallucination_rate"
+    ],
+    "tolerance": 0.02,
+    "violations": []
+  },
   "runs": {
     "baseline": {
       "cases": [
@@ -140,7 +190,25 @@
               "url_inferred": false
             },
             {
-              "marker": 5,
+              "marker": 14,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": false
+            },
+            {
+              "marker": 9,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": false
+            },
+            {
+              "marker": 7,
               "reason": "ok",
               "section": "industry",
               "supported": true,
@@ -149,12 +217,30 @@
               "url_inferred": false
             },
             {
-              "marker": 7,
+              "marker": 10,
               "reason": "ok",
               "section": "industry",
               "supported": true,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": false
+            },
+            {
+              "marker": 11,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": false
+            },
+            {
+              "marker": 12,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": false
             },
             {
@@ -167,7 +253,7 @@
               "url_inferred": false
             },
             {
-              "marker": 4,
+              "marker": 5,
               "reason": "ok",
               "section": "financial",
               "supported": true,
@@ -178,10 +264,19 @@
             {
               "marker": 6,
               "reason": "ok",
-              "section": "news",
+              "section": "financial",
               "supported": true,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
-              "url": "https://example.org/news/notion-2026",
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": false
+            },
+            {
+              "marker": 4,
+              "reason": "ok",
+              "section": "financial",
+              "supported": true,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
               "url_inferred": false
             },
             {
@@ -189,23 +284,50 @@
               "reason": "ok",
               "section": "news",
               "supported": true,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
+              "url": "https://example.org/news/notion-2026",
+              "url_inferred": false
+            },
+            {
+              "marker": 13,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": false
+            },
+            {
+              "marker": 15,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": false
+            },
+            {
+              "marker": 16,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": false
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 2379.819,
+          "elapsed_ms": 4419.191,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 822,
+          "reference_count": 0,
+          "report_chars": 1623,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -215,21 +337,21 @@
           "case": "sparse",
           "claim_records": [
             {
-              "marker": 2,
-              "reason": "ok",
-              "section": "company",
-              "supported": true,
-              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
-              "url": "https://example.org/linear/about",
-              "url_inferred": false
-            },
-            {
               "marker": 3,
               "reason": "ok",
               "section": "company",
               "supported": true,
               "text": "Linear 是面向软件团队的项目管理工具。",
               "url": "https://example.org/linear/overview",
+              "url_inferred": false
+            },
+            {
+              "marker": 2,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
+              "url": "https://example.org/linear/about",
               "url_inferred": false
             },
             {
@@ -298,7 +420,7 @@
           ],
           "company": "Linear",
           "degraded_sections": [],
-          "elapsed_ms": 81.624,
+          "elapsed_ms": 308.343,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -306,9 +428,9 @@
           "matched_claims": 9,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 9,
-          "report_chars": 829,
-          "research_runs": 2,
+          "reference_count": 0,
+          "report_chars": 779,
+          "research_runs": 1,
           "retry_rounds": 1,
           "self_correction_denominator": 1,
           "self_correction_success": 1
@@ -375,7 +497,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 93.08,
+          "elapsed_ms": 298.774,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -383,9 +505,9 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 561,
-          "research_runs": 3,
+          "reference_count": 0,
+          "report_chars": 511,
+          "research_runs": 1,
           "retry_rounds": 2,
           "self_correction_denominator": 0,
           "self_correction_success": 0
@@ -397,11 +519,11 @@
         "cases": 3,
         "claims_without_explicit_citation": 0,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 23,
-        "report_claims": 23,
+        "expected_claims": 31,
+        "matched_claims": 31,
+        "report_claims": 31,
         "self_correction_denominator": 1,
-        "supported_claims": 23,
+        "supported_claims": 31,
         "unsupported_reasons": {
           "content_mismatch": 0,
           "no_explicit_citation": 0,
@@ -427,7 +549,7 @@
         "cost_per_report": 0.0,
         "fact_accuracy": 1.0,
         "hallucination_rate": 0.0,
-        "p95_latency_ms": 2379.819,
+        "p95_latency_ms": 4419.191,
         "self_correction_success": 1.0
       },
       "overrides": {},
@@ -457,7 +579,25 @@
               "url_inferred": false
             },
             {
-              "marker": 5,
+              "marker": 14,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": false
+            },
+            {
+              "marker": 9,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": false
+            },
+            {
+              "marker": 7,
               "reason": "ok",
               "section": "industry",
               "supported": true,
@@ -466,12 +606,30 @@
               "url_inferred": false
             },
             {
-              "marker": 7,
+              "marker": 10,
               "reason": "ok",
               "section": "industry",
               "supported": true,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": false
+            },
+            {
+              "marker": 11,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": false
+            },
+            {
+              "marker": 12,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": false
             },
             {
@@ -484,7 +642,7 @@
               "url_inferred": false
             },
             {
-              "marker": 4,
+              "marker": 5,
               "reason": "ok",
               "section": "financial",
               "supported": true,
@@ -495,10 +653,19 @@
             {
               "marker": 6,
               "reason": "ok",
-              "section": "news",
+              "section": "financial",
               "supported": true,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
-              "url": "https://example.org/news/notion-2026",
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": false
+            },
+            {
+              "marker": 4,
+              "reason": "ok",
+              "section": "financial",
+              "supported": true,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
               "url_inferred": false
             },
             {
@@ -506,23 +673,50 @@
               "reason": "ok",
               "section": "news",
               "supported": true,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
+              "url": "https://example.org/news/notion-2026",
+              "url_inferred": false
+            },
+            {
+              "marker": 13,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": false
+            },
+            {
+              "marker": 15,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": false
+            },
+            {
+              "marker": 16,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": false
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 63.464,
+          "elapsed_ms": 283.056,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 822,
+          "reference_count": 0,
+          "report_chars": 1623,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -532,21 +726,21 @@
           "case": "sparse",
           "claim_records": [
             {
-              "marker": 2,
-              "reason": "ok",
-              "section": "company",
-              "supported": true,
-              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
-              "url": "https://example.org/linear/about",
-              "url_inferred": false
-            },
-            {
               "marker": 3,
               "reason": "ok",
               "section": "company",
               "supported": true,
               "text": "Linear 是面向软件团队的项目管理工具。",
               "url": "https://example.org/linear/overview",
+              "url_inferred": false
+            },
+            {
+              "marker": 2,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
+              "url": "https://example.org/linear/about",
               "url_inferred": false
             },
             {
@@ -615,7 +809,7 @@
           ],
           "company": "Linear",
           "degraded_sections": [],
-          "elapsed_ms": 80.896,
+          "elapsed_ms": 333.139,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -623,9 +817,9 @@
           "matched_claims": 9,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 9,
-          "report_chars": 829,
-          "research_runs": 2,
+          "reference_count": 0,
+          "report_chars": 779,
+          "research_runs": 1,
           "retry_rounds": 1,
           "self_correction_denominator": 1,
           "self_correction_success": 1
@@ -692,7 +886,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 96.806,
+          "elapsed_ms": 286.954,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -700,9 +894,9 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 561,
-          "research_runs": 3,
+          "reference_count": 0,
+          "report_chars": 511,
+          "research_runs": 1,
           "retry_rounds": 2,
           "self_correction_denominator": 0,
           "self_correction_success": 0
@@ -714,11 +908,11 @@
         "cases": 3,
         "claims_without_explicit_citation": 0,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 23,
-        "report_claims": 23,
+        "expected_claims": 31,
+        "matched_claims": 31,
+        "report_claims": 31,
         "self_correction_denominator": 1,
-        "supported_claims": 23,
+        "supported_claims": 31,
         "unsupported_reasons": {
           "content_mismatch": 0,
           "no_explicit_citation": 0,
@@ -734,7 +928,7 @@
         "cost_per_report": 0.0,
         "fact_accuracy": 1.0,
         "hallucination_rate": 0.0,
-        "p95_latency_ms": 96.806,
+        "p95_latency_ms": 333.139,
         "self_correction_success": 1.0
       },
       "overrides": {
@@ -766,7 +960,25 @@
               "url_inferred": false
             },
             {
-              "marker": 5,
+              "marker": 14,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": false
+            },
+            {
+              "marker": 9,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": false
+            },
+            {
+              "marker": 7,
               "reason": "ok",
               "section": "industry",
               "supported": true,
@@ -775,12 +987,30 @@
               "url_inferred": false
             },
             {
-              "marker": 7,
+              "marker": 10,
               "reason": "ok",
               "section": "industry",
               "supported": true,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": false
+            },
+            {
+              "marker": 11,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": false
+            },
+            {
+              "marker": 12,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": false
             },
             {
@@ -793,7 +1023,7 @@
               "url_inferred": false
             },
             {
-              "marker": 4,
+              "marker": 5,
               "reason": "ok",
               "section": "financial",
               "supported": true,
@@ -804,10 +1034,19 @@
             {
               "marker": 6,
               "reason": "ok",
-              "section": "news",
+              "section": "financial",
               "supported": true,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
-              "url": "https://example.org/news/notion-2026",
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": false
+            },
+            {
+              "marker": 4,
+              "reason": "ok",
+              "section": "financial",
+              "supported": true,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
               "url_inferred": false
             },
             {
@@ -815,23 +1054,50 @@
               "reason": "ok",
               "section": "news",
               "supported": true,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
+              "url": "https://example.org/news/notion-2026",
+              "url_inferred": false
+            },
+            {
+              "marker": 13,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": false
+            },
+            {
+              "marker": 15,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": false
+            },
+            {
+              "marker": 16,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": false
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 47.439,
+          "elapsed_ms": 254.114,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 822,
+          "reference_count": 0,
+          "report_chars": 1623,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -841,21 +1107,21 @@
           "case": "sparse",
           "claim_records": [
             {
-              "marker": 2,
-              "reason": "ok",
-              "section": "company",
-              "supported": true,
-              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
-              "url": "https://example.org/linear/about",
-              "url_inferred": false
-            },
-            {
               "marker": 3,
               "reason": "ok",
               "section": "company",
               "supported": true,
               "text": "Linear 是面向软件团队的项目管理工具。",
               "url": "https://example.org/linear/overview",
+              "url_inferred": false
+            },
+            {
+              "marker": 2,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
+              "url": "https://example.org/linear/about",
               "url_inferred": false
             },
             {
@@ -924,7 +1190,7 @@
           ],
           "company": "Linear",
           "degraded_sections": [],
-          "elapsed_ms": 60.577,
+          "elapsed_ms": 276.011,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -932,9 +1198,9 @@
           "matched_claims": 9,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 9,
-          "report_chars": 829,
-          "research_runs": 2,
+          "reference_count": 0,
+          "report_chars": 779,
+          "research_runs": 1,
           "retry_rounds": 1,
           "self_correction_denominator": 1,
           "self_correction_success": 1
@@ -1001,7 +1267,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 81.211,
+          "elapsed_ms": 289.587,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -1009,9 +1275,9 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 561,
-          "research_runs": 3,
+          "reference_count": 0,
+          "report_chars": 511,
+          "research_runs": 1,
           "retry_rounds": 2,
           "self_correction_denominator": 0,
           "self_correction_success": 0
@@ -1023,11 +1289,11 @@
         "cases": 3,
         "claims_without_explicit_citation": 0,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 23,
-        "report_claims": 23,
+        "expected_claims": 31,
+        "matched_claims": 31,
+        "report_claims": 31,
         "self_correction_denominator": 1,
-        "supported_claims": 23,
+        "supported_claims": 31,
         "unsupported_reasons": {
           "content_mismatch": 0,
           "no_explicit_citation": 0,
@@ -1043,7 +1309,7 @@
         "cost_per_report": 0.0,
         "fact_accuracy": 1.0,
         "hallucination_rate": 0.0,
-        "p95_latency_ms": 81.211,
+        "p95_latency_ms": 289.587,
         "self_correction_success": 1.0
       },
       "overrides": {
@@ -1075,7 +1341,25 @@
               "url_inferred": false
             },
             {
-              "marker": 5,
+              "marker": 14,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": false
+            },
+            {
+              "marker": 9,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": false
+            },
+            {
+              "marker": 7,
               "reason": "ok",
               "section": "industry",
               "supported": true,
@@ -1084,12 +1368,30 @@
               "url_inferred": false
             },
             {
-              "marker": 7,
+              "marker": 10,
               "reason": "ok",
               "section": "industry",
               "supported": true,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": false
+            },
+            {
+              "marker": 11,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": false
+            },
+            {
+              "marker": 12,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": false
             },
             {
@@ -1102,7 +1404,7 @@
               "url_inferred": false
             },
             {
-              "marker": 4,
+              "marker": 5,
               "reason": "ok",
               "section": "financial",
               "supported": true,
@@ -1113,10 +1415,19 @@
             {
               "marker": 6,
               "reason": "ok",
-              "section": "news",
+              "section": "financial",
               "supported": true,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
-              "url": "https://example.org/news/notion-2026",
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": false
+            },
+            {
+              "marker": 4,
+              "reason": "ok",
+              "section": "financial",
+              "supported": true,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
               "url_inferred": false
             },
             {
@@ -1124,23 +1435,50 @@
               "reason": "ok",
               "section": "news",
               "supported": true,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
+              "url": "https://example.org/news/notion-2026",
+              "url_inferred": false
+            },
+            {
+              "marker": 13,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": false
+            },
+            {
+              "marker": 15,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": false
+            },
+            {
+              "marker": 16,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": false
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 62.864,
+          "elapsed_ms": 275.553,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 822,
+          "reference_count": 0,
+          "report_chars": 1623,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -1150,21 +1488,21 @@
           "case": "sparse",
           "claim_records": [
             {
-              "marker": 2,
-              "reason": "ok",
-              "section": "company",
-              "supported": true,
-              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
-              "url": "https://example.org/linear/about",
-              "url_inferred": false
-            },
-            {
               "marker": 3,
               "reason": "ok",
               "section": "company",
               "supported": true,
               "text": "Linear 是面向软件团队的项目管理工具。",
               "url": "https://example.org/linear/overview",
+              "url_inferred": false
+            },
+            {
+              "marker": 2,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
+              "url": "https://example.org/linear/about",
               "url_inferred": false
             },
             {
@@ -1233,7 +1571,7 @@
           ],
           "company": "Linear",
           "degraded_sections": [],
-          "elapsed_ms": 79.008,
+          "elapsed_ms": 278.428,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -1241,9 +1579,9 @@
           "matched_claims": 9,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 9,
-          "report_chars": 829,
-          "research_runs": 2,
+          "reference_count": 0,
+          "report_chars": 779,
+          "research_runs": 1,
           "retry_rounds": 1,
           "self_correction_denominator": 1,
           "self_correction_success": 1
@@ -1310,7 +1648,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 94.928,
+          "elapsed_ms": 275.691,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -1318,9 +1656,9 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 561,
-          "research_runs": 3,
+          "reference_count": 0,
+          "report_chars": 511,
+          "research_runs": 1,
           "retry_rounds": 2,
           "self_correction_denominator": 0,
           "self_correction_success": 0
@@ -1332,11 +1670,11 @@
         "cases": 3,
         "claims_without_explicit_citation": 0,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 23,
-        "report_claims": 23,
+        "expected_claims": 31,
+        "matched_claims": 31,
+        "report_claims": 31,
         "self_correction_denominator": 1,
-        "supported_claims": 23,
+        "supported_claims": 31,
         "unsupported_reasons": {
           "content_mismatch": 0,
           "no_explicit_citation": 0,
@@ -1352,7 +1690,7 @@
         "cost_per_report": 0.0,
         "fact_accuracy": 1.0,
         "hallucination_rate": 0.0,
-        "p95_latency_ms": 94.928,
+        "p95_latency_ms": 278.428,
         "self_correction_success": 1.0
       },
       "overrides": {
@@ -1386,6 +1724,24 @@
             {
               "marker": null,
               "reason": "no_explicit_citation",
+              "section": "company",
+              "supported": false,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "company",
+              "supported": false,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
               "section": "industry",
               "supported": false,
               "text": "协同文档与知识管理市场持续增长，主要需求来自远程协作。",
@@ -1397,8 +1753,26 @@
               "reason": "no_explicit_citation",
               "section": "industry",
               "supported": false,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "industry",
+              "supported": false,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "industry",
+              "supported": false,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": true
             },
             {
@@ -1422,9 +1796,27 @@
             {
               "marker": null,
               "reason": "no_explicit_citation",
+              "section": "financial",
+              "supported": false,
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "financial",
+              "supported": false,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
               "section": "news",
               "supported": false,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
               "url": "https://example.org/news/notion-2026",
               "url_inferred": true
             },
@@ -1433,23 +1825,41 @@
               "reason": "no_explicit_citation",
               "section": "news",
               "supported": false,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "news",
+              "supported": false,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": true
+            },
+            {
+              "marker": null,
+              "reason": "no_explicit_citation",
+              "section": "news",
+              "supported": false,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": true
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 63.202,
+          "elapsed_ms": 282.901,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 790,
+          "reference_count": 0,
+          "report_chars": 1552,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -1463,8 +1873,8 @@
               "reason": "no_explicit_citation",
               "section": "company",
               "supported": false,
-              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
-              "url": "https://example.org/linear/about",
+              "text": "Linear 是面向软件团队的项目管理工具。",
+              "url": "https://example.org/linear/overview",
               "url_inferred": true
             },
             {
@@ -1472,8 +1882,8 @@
               "reason": "no_explicit_citation",
               "section": "company",
               "supported": false,
-              "text": "Linear 是面向软件团队的项目管理工具。",
-              "url": "https://example.org/linear/overview",
+              "text": "团队分布在美国与欧洲，主打高速、简洁的issue 追踪体验。",
+              "url": "https://example.org/linear/about",
               "url_inferred": true
             },
             {
@@ -1542,7 +1952,7 @@
           ],
           "company": "Linear",
           "degraded_sections": [],
-          "elapsed_ms": 81.501,
+          "elapsed_ms": 303.602,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -1550,9 +1960,9 @@
           "matched_claims": 9,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 9,
-          "report_chars": 793,
-          "research_runs": 2,
+          "reference_count": 0,
+          "report_chars": 743,
+          "research_runs": 1,
           "retry_rounds": 1,
           "self_correction_denominator": 1,
           "self_correction_success": 1
@@ -1619,7 +2029,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 94.78,
+          "elapsed_ms": 274.1,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -1627,9 +2037,9 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 537,
-          "research_runs": 3,
+          "reference_count": 0,
+          "report_chars": 487,
+          "research_runs": 1,
           "retry_rounds": 2,
           "self_correction_denominator": 0,
           "self_correction_success": 0
@@ -1639,16 +2049,16 @@
         "abstain_items": 1,
         "abstain_passed": 1,
         "cases": 3,
-        "claims_without_explicit_citation": 23,
+        "claims_without_explicit_citation": 31,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 23,
-        "report_claims": 23,
+        "expected_claims": 31,
+        "matched_claims": 31,
+        "report_claims": 31,
         "self_correction_denominator": 1,
         "supported_claims": 0,
         "unsupported_reasons": {
           "content_mismatch": 0,
-          "no_explicit_citation": 23,
+          "no_explicit_citation": 31,
           "no_marker_or_url": 0,
           "url_not_in_golden_corpus": 0
         }
@@ -1661,7 +2071,7 @@
         "cost_per_report": 0.0,
         "fact_accuracy": 1.0,
         "hallucination_rate": 1.0,
-        "p95_latency_ms": 94.78,
+        "p95_latency_ms": 303.602,
         "self_correction_success": 1.0
       },
       "overrides": {
@@ -1693,7 +2103,25 @@
               "url_inferred": false
             },
             {
-              "marker": 5,
+              "marker": 14,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2013 年，总部位于 San Francisco。",
+              "url": "https://example.org/notion/founded-2013",
+              "url_inferred": false
+            },
+            {
+              "marker": 9,
+              "reason": "ok",
+              "section": "company",
+              "supported": true,
+              "text": "Notion 成立于 2014 年，是一家协作软件公司。",
+              "url": "https://example.org/notion/founded-2014",
+              "url_inferred": false
+            },
+            {
+              "marker": 7,
               "reason": "ok",
               "section": "industry",
               "supported": true,
@@ -1702,12 +2130,30 @@
               "url_inferred": false
             },
             {
-              "marker": 7,
+              "marker": 10,
               "reason": "ok",
               "section": "industry",
               "supported": true,
-              "text": "直接竞品包括同类笔记与文档协作工具，差异化集中在模块化与模板生态。",
+              "text": "直接竞品包括 Obsidian 与 Coda，差异化集中在模块化与模板生态。",
               "url": "https://example.org/market/competitors",
+              "url_inferred": false
+            },
+            {
+              "marker": 11,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年协同文档市场规模约 50 亿美元（Gartner 口径）。",
+              "url": "https://example.org/market/size-gartner",
+              "url_inferred": false
+            },
+            {
+              "marker": 12,
+              "reason": "ok",
+              "section": "industry",
+              "supported": true,
+              "text": "2025 年生产力软件市场规模约 200 亿美元（IDC 口径，范围更广）。",
+              "url": "https://example.org/market/size-idc",
               "url_inferred": false
             },
             {
@@ -1720,7 +2166,7 @@
               "url_inferred": false
             },
             {
-              "marker": 4,
+              "marker": 5,
               "reason": "ok",
               "section": "financial",
               "supported": true,
@@ -1731,10 +2177,19 @@
             {
               "marker": 6,
               "reason": "ok",
-              "section": "news",
+              "section": "financial",
               "supported": true,
-              "text": "近期发布新版本，强化了协作与自动化能力。",
-              "url": "https://example.org/news/notion-2026",
+              "text": "2021 年完成 A 轮融资 5000 万美元，由红杉领投。",
+              "url": "https://example.org/notion/series-a",
+              "url_inferred": false
+            },
+            {
+              "marker": 4,
+              "reason": "ok",
+              "section": "financial",
+              "supported": true,
+              "text": "2023 年完成 B 轮融资 2 亿美元，估值达到 100 亿美元。",
+              "url": "https://example.org/notion/series-b",
               "url_inferred": false
             },
             {
@@ -1742,23 +2197,50 @@
               "reason": "ok",
               "section": "news",
               "supported": true,
-              "text": "宣布与企业软件厂商达成集成合作。",
+              "text": "2026 年 3 月发布新版本，强化了协作与自动化能力。",
+              "url": "https://example.org/news/notion-2026",
+              "url_inferred": false
+            },
+            {
+              "marker": 13,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2026 年 1 月宣布与企业软件厂商达成集成合作。",
               "url": "https://example.org/news/notion-partnership",
+              "url_inferred": false
+            },
+            {
+              "marker": 15,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2025 年 11 月获得年度生产力工具奖项。",
+              "url": "https://example.org/news/notion-award",
+              "url_inferred": false
+            },
+            {
+              "marker": 16,
+              "reason": "ok",
+              "section": "news",
+              "supported": true,
+              "text": "2020 年 5 月发布早期版本，供时效过滤节点识别并剔除。",
+              "url": "https://example.org/news/notion-2020",
               "url_inferred": false
             }
           ],
           "company": "Notion",
           "degraded_sections": [],
-          "elapsed_ms": 64.387,
+          "elapsed_ms": 288.618,
           "expected_abstains": 0,
-          "expected_claims": 8,
+          "expected_claims": 16,
           "expected_research_runs": 1,
           "failures": [],
-          "matched_claims": 8,
+          "matched_claims": 16,
           "passed": true,
           "passed_abstains": 0,
-          "reference_count": 8,
-          "report_chars": 822,
+          "reference_count": 0,
+          "report_chars": 1623,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -1826,7 +2308,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 62.597,
+          "elapsed_ms": 275.076,
           "expected_abstains": 0,
           "expected_claims": 9,
           "expected_research_runs": 2,
@@ -1838,8 +2320,8 @@
           "matched_claims": 6,
           "passed": false,
           "passed_abstains": 0,
-          "reference_count": 7,
-          "report_chars": 589,
+          "reference_count": 0,
+          "report_chars": 539,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 1,
@@ -1907,7 +2389,7 @@
           "degraded_sections": [
             "company"
           ],
-          "elapsed_ms": 60.93,
+          "elapsed_ms": 265.913,
           "expected_abstains": 1,
           "expected_claims": 6,
           "expected_research_runs": 3,
@@ -1915,8 +2397,8 @@
           "matched_claims": 6,
           "passed": true,
           "passed_abstains": 1,
-          "reference_count": 6,
-          "report_chars": 561,
+          "reference_count": 0,
+          "report_chars": 511,
           "research_runs": 1,
           "retry_rounds": 0,
           "self_correction_denominator": 0,
@@ -1929,11 +2411,11 @@
         "cases": 3,
         "claims_without_explicit_citation": 0,
         "empty_traceability_denominator": false,
-        "expected_claims": 23,
-        "matched_claims": 20,
-        "report_claims": 20,
+        "expected_claims": 31,
+        "matched_claims": 28,
+        "report_claims": 28,
         "self_correction_denominator": 1,
-        "supported_claims": 20,
+        "supported_claims": 28,
         "unsupported_reasons": {
           "content_mismatch": 0,
           "no_explicit_citation": 0,
@@ -1947,9 +2429,9 @@
         "avg_retry_rounds": 0.0,
         "citation_traceability": 1.0,
         "cost_per_report": 0.0,
-        "fact_accuracy": 0.869565,
+        "fact_accuracy": 0.903226,
         "hallucination_rate": 0.0,
-        "p95_latency_ms": 64.387,
+        "p95_latency_ms": 288.618,
         "self_correction_success": 0.0
       },
       "overrides": {
