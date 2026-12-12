@@ -307,7 +307,10 @@ docker compose -f docker-compose.yml -f docker-compose.pg.yml exec backend \
   /app/.venv/bin/python -m persistence.setup_postgres
 ```
 
-Full deployment guide, environment variables and troubleshooting: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+Deployment docs:
+- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — local development & standard Docker deployment
+- **[docs/CLOUD_DEPLOYMENT.md](docs/CLOUD_DEPLOYMENT.md)** — deploying on a domestic (China) cloud server,
+  including the verified command sequence, real-world pitfalls and troubleshooting
 
 ## API
 

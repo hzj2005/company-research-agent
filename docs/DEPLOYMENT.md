@@ -4,8 +4,8 @@
 所有密钥只从环境变量读取，`.env` 已被 `.gitignore` 和 `.dockerignore` 排除，不会进仓库或镜像。
 
 > **国内云服务器（阿里云 ECS 等）**：GitHub、DockerHub、ghcr.io 都可能拉不动，还有安全组和备案问题。
-> 直接看 **[CLOUD_DEPLOY_NOTES.md](CLOUD_DEPLOY_NOTES.md)** —— 一份按时间顺序记录的真实部署踩坑与解决手册，
-> 附完整的「国内服务器推荐命令序列」。
+> 直接看 **[CLOUD_DEPLOYMENT.md](CLOUD_DEPLOYMENT.md)** —— 云端部署的唯一权威文档，含完整命令序列、
+> 10 个真实踩坑、排障心法与运维说明。本文档侧重本地开发 / 通用 Docker 部署。
 
 ---
 
