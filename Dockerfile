@@ -1,48 +1,42 @@
-# Stage 1: Build Frontend
-FROM node:20-slim AS frontend-builder
-WORKDIR /app/ui
-COPY ui/package*.json ./
-RUN npm install
-COPY ui/ ./
-RUN npm run build
+# 后端镜像：Python 3.11 + uv 锁文件安装依赖。
+# 只装依赖、不装项目本身（evals/docs 被 .dockerignore 排除），代码靠 COPY 进 /app，
+# 直接在 /app 下运行，`import graph / capabilities / persistence` 自然可解析。
+FROM python:3.11-slim AS backend
 
-# Stage 2: Build Backend
-FROM python:3.11-slim AS backend-builder
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# 从官方镜像 copy uv，避免镜像里再装一遍 curl/wget
+COPY --from=ghcr.io/astral-sh/uv:0.8.15 /uv /usr/local/bin/uv
 
-# Stage 3: Final Image
-FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy
+
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+# 依赖层：只有锁文件/清单变化才重装
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project
 
-# Copy backend
-COPY --from=backend-builder /usr/local/lib/python3.11/site-packages/ /usr/local/lib/python3.11/site-packages/
+# 代码层：拷全部顶层包，不能只拷 backend/ 和 application.py
+COPY application.py run_server.py ./
 COPY backend/ ./backend/
-COPY application.py .
+COPY graph/ ./graph/
+COPY capabilities/ ./capabilities/
+COPY config/ ./config/
+COPY persistence/ ./persistence/
+COPY static/ ./static/
 
-# Copy frontend build
-COPY --from=frontend-builder /app/ui/dist/ ./ui/dist/
 
-# Create reports directory
-RUN mkdir -p reports
+RUN mkdir -p reports data
 
-# Set environment variables
-ENV PYTHONUNBUFFERED=1
-ENV PORT=8000
-
-# Expose the port
-EXPOSE 8000
-
-# Create a non-root user
-RUN useradd -m -u 1000 appuser
-RUN chown -R appuser:appuser /app
+# 非 root 运行
+RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser
 
-# Start command
-CMD ["python", "-m", "uvicorn", "application:app", "--host", "0.0.0.0", "--port", "8000"] 
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+
+# .venv/bin/python 才是装了依赖的解释器；不要裸用 python
+CMD ["/app/.venv/bin/python", "-m", "uvicorn", "application:app", "--host", "0.0.0.0", "--port", "8000"]

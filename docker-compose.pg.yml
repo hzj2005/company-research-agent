@@ -1,0 +1,42 @@
+# PostgreSQL override —— 叠加在 docker-compose.yml 之上，让任务台账与证据原文跨重启保留。
+#
+#   docker compose -f docker-compose.yml -f docker-compose.pg.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.pg.yml down
+#
+# 注意：
+# - 容器内 DSN 用服务名 `postgres` 作主机，不是 127.0.0.1；宿主机 .env 里的 DSN 不生效（被这里的 environment 覆盖）。
+# - 首次启动要建表：docker compose ... exec backend /app/.venv/bin/python -m persistence.setup_postgres
+# - 密码只用于本地/内网；公网部署务必改掉 PG_PASSWORD。
+
+services:
+  backend:
+    environment:
+      CHECKPOINTER: postgres
+      JOB_STORE: postgres
+      POSTGRES_DSN: postgresql://${PG_USER:-postgres}:${PG_PASSWORD:-devpass}@postgres:5432/${PG_DB:-research}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: cra-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USER:-postgres}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-devpass}
+      POSTGRES_DB: ${PG_DB:-research}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-postgres} -d ${PG_DB:-research}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:

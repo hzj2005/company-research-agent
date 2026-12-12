@@ -1,28 +1,57 @@
+# 默认部署：SQLite + 内存台账，零外部依赖，开箱即用。
+#
+#   docker compose up -d --build          # 启动
+#   docker compose down                   # 停止
+#   http://localhost:8080                 # 访问
+#
+# 要跨重启保留历史/证据 → 叠加 PG override：
+#   docker compose -f docker-compose.yml -f docker-compose.pg.yml up -d --build
+#
+# 密钥只从 .env 读（.dockerignore 已排除，不会进镜像）。详见 docs/DEPLOYMENT.md。
+
 services:
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-    ports:
-      - "8000:8000"
+    container_name: cra-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
-      - PYTHONUNBUFFERED=1
-      - PORT=8000
+      APP_MODE: ${APP_MODE:-live}
+      # 默认零依赖：SQLite checkpoint + 内存台账；PG 用 docker-compose.pg.yml 覆盖
+      CHECKPOINTER: ${CHECKPOINTER:-sqlite}
+      JOB_STORE: ${JOB_STORE:-memory}
+      PYTHONUNBUFFERED: "1"
+      FEATURES_HUMAN_REVIEW: ${FEATURES_HUMAN_REVIEW:-false}
+      AUTO_APPROVE_REVIEW: ${AUTO_APPROVE_REVIEW:-true}
+      TAVILY_LIVE_ENABLED: ${TAVILY_LIVE_ENABLED:-false}
+      TAVILY_MAX_CALLS: ${TAVILY_MAX_CALLS:-0}
     volumes:
       - ./reports:/app/reports
-      - ./backend:/app/backend
-      - ./application.py:/app/application.py
-    env_file:
-      - .env
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    expose:
+      - "8000"
 
   frontend:
-    image: node:20-slim
-    working_dir: /ui
-    command: sh -c "npm install && npm run dev"
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+      args:
+        # 空串 → 前端走同源相对路径，nginx 反代到 backend
+        VITE_API_URL: ""
+    container_name: cra-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - "5174:5174"
-    volumes:
-      - ./ui:/ui
-    environment:
-      - NODE_ENV=development
-      - VITE_API_URL=http://localhost:8000 
+      - "${FRONTEND_PORT:-8080}:80"

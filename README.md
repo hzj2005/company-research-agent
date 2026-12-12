@@ -293,13 +293,21 @@ reworked UI never calls it.
 
 ## Docker
 
-After creating the root `.env` and `ui/.env.development.local` files, run:
-
 ```bash
-docker compose up --build
+cp .env.example .env      # fill in your LLM + Tavily keys
+docker compose up -d --build
+# UI: http://localhost:8080  (nginx serves the built React app and reverse-proxies the API)
 ```
 
-This exposes the API on port `8000` and the UI on port `5174`.
+For PostgreSQL persistence (reports + evidence survive restarts):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.pg.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.pg.yml exec backend \
+  /app/.venv/bin/python -m persistence.setup_postgres
+```
+
+Full deployment guide, environment variables and troubleshooting: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
 ## API
 

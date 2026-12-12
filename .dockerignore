@@ -46,7 +46,12 @@ Thumbs.db
 reports/*
 .langgraph/
 .elasticbeanstalk/
-README.md
-LICENSE
+*.log
+
+# 注意：README.md 必须保留——pyproject.toml 里声明了 readme = "README.md"，
+# uv sync 安装项目时会读它；LICENSE 也要进镜像（Apache-2.0 合规）。
+# 其他文档不入镜像，减小 context：
+docs/
+evals/
 *.md
-*.log 
+!README.md

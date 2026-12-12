@@ -5,7 +5,8 @@ import remarkGfm from 'remark-gfm';
 import { glassStyle } from '../styles';
 import { formatReportMarkdown } from '../utils/reportMarkdown';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// 与 App.tsx 一致：生产构建传空串走同源相对路径，本地开发回落到 localhost:8000
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
 const SECTION_LABELS: Record<string, string> = {
   company: '公司概况',

@@ -3,7 +3,9 @@ import { Header, ResearchStatus, ResearchReport, ResearchForm, ReviewPanel, Hist
 import type { ResearchStatusType, ServerInfo, ReviewPayload, HistoryEntry } from "./types";
 import { glassStyle } from "./styles";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// 生产镜像构建时显式传 VITE_API_URL=""（空串），走同源相对路径，由 nginx 反代到后端；
+// 本地开发不设该变量时回落到 localhost:8000。用 ?? 而非 ||，空串才不会被吞掉。
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 /** 最近一次任务 id：刷新页面后用它把「待人工复核」的状态恢复出来 */
 const LAST_JOB_KEY = "cra:lastJobId";
