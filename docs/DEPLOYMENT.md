@@ -3,6 +3,10 @@
 本项目提供两种部署方式：**Docker 一键部署**（推荐）和**本地源码运行**。
 所有密钥只从环境变量读取，`.env` 已被 `.gitignore` 和 `.dockerignore` 排除，不会进仓库或镜像。
 
+> **国内云服务器（阿里云 ECS 等）**：GitHub、DockerHub、ghcr.io 都可能拉不动，还有安全组和备案问题。
+> 直接看 **[CLOUD_DEPLOY_NOTES.md](CLOUD_DEPLOY_NOTES.md)** —— 一份按时间顺序记录的真实部署踩坑与解决手册，
+> 附完整的「国内服务器推荐命令序列」。
+
 ---
 
 ## 1. Docker 一键部署（最快）
@@ -37,7 +41,7 @@ docker compose -f docker-compose.yml -f docker-compose.pg.yml up -d --build
 
 # 首次部署必须建表（幂等，可重复执行）
 docker compose -f docker-compose.yml -f docker-compose.pg.yml exec backend \
-  /app/.venv/bin/python -m persistence.setup_postgres
+  python -m persistence.setup_postgres
 ```
 
 PG override 会：

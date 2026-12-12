@@ -5,7 +5,7 @@
 #
 # 注意：
 # - 容器内 DSN 用服务名 `postgres` 作主机，不是 127.0.0.1；宿主机 .env 里的 DSN 不生效（被这里的 environment 覆盖）。
-# - 首次启动要建表：docker compose ... exec backend /app/.venv/bin/python -m persistence.setup_postgres
+# - 首次启动要建表：docker compose ... exec backend python -m persistence.setup_postgres
 # - 密码只用于本地/内网；公网部署务必改掉 PG_PASSWORD。
 
 services:

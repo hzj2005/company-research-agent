@@ -1,0 +1,48 @@
+# 云服务器简化部署：后端镜像（已构建好）+ nginx 挂载本地构建的前端产物。
+# 用途：避开 node 基础镜像在国内拉取极慢的问题（实测 20KB/s，43MB 要半小时）。
+#
+# 用法：docker compose -f docker-compose.cloud.yml up -d
+
+services:
+  backend:
+    image: company-research-agent-backend:latest
+    container_name: cra-backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_MODE: ${APP_MODE:-live}
+      CHECKPOINTER: ${CHECKPOINTER:-sqlite}
+      JOB_STORE: ${JOB_STORE:-memory}
+      PYTHONUNBUFFERED: "1"
+      FEATURES_HUMAN_REVIEW: ${FEATURES_HUMAN_REVIEW:-false}
+      AUTO_APPROVE_REVIEW: ${AUTO_APPROVE_REVIEW:-true}
+      TAVILY_LIVE_ENABLED: ${TAVILY_LIVE_ENABLED:-false}
+      TAVILY_MAX_CALLS: ${TAVILY_MAX_CALLS:-0}
+    volumes:
+      - ./reports:/app/reports
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    expose:
+      - "8000"
+
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: cra-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      # 本地已构建好的前端产物（上传的 ui-dist.tar.gz 解压到这里）
+      - /root/ui-dist:/usr/share/nginx/html:ro
+      # nginx 配置：反代 API + SSE 关缓冲
+      - ./ui/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
